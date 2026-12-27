@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Required by AndroidManifest.xml and res/xml/wallpaper.xml — keep these IDs -->
+    <string name="app_name">3D Earth Live Wallpaper</string>
+    <string name="wallpaper_description">Реалистичная 3D-планета Земля, звёздное небо (BSC5/HYG) и Луна с освещением в реальном времени</string>
+
+    <!-- Sticky Preview & CTA -->
+    <string name="preview_badge_mode_earth">1. Земля · OLED #000</string>
+    <string name="preview_badge_mode_sky">2. Звёздное небо</string>
+    <string name="preview_badge_mode_earth_moon">3. Земля + Луна + Звёзды</string>
+    <string name="preview_badge_coords">%1$s %2$s</string>
+    <string name="preview_badge_coords_auto">%1$s %2$s · TZ</string>
+    <string name="preview_badge_caps">Preview 1K · 30 FPS</string>
+    <string name="preview_badge_utc">UTC</string>
+    <string name="preview_badge_decorative">Декоративный</string>
+    <string name="preview_badge_decorative_speed">Декоративный · %1$.1fx</string>
+    <string name="preview_badge_fps">%1$d FPS</string>
+    <string name="preview_badge_quality">%1$s</string>
+    <string name="preview_cta_apply">Установить обои</string>
+    <string name="preview_subtitle">OpenGL ES 3.0 · OLED #000000</string>
+    <string name="preview_tilt_hint_active">Наклон влево/вправо вращает Землю</string>
+    <string name="preview_wallpaper_chooser_unavailable">Не удалось открыть системный выбор живых обоев</string>
+
+    <!-- Section: 3-Mode Selector -->
+    <string name="section_mode_title">Режим отображения</string>
+    <string name="mode_hot_swap_badge">Без перезапуска</string>
+    <string name="mode_earth_title">Земля</string>
+    <string name="mode_sky_title">Звёздное небо</string>
+    <string name="mode_earth_moon_title">Земля + Луна</string>
+    <string name="mode_earth_desc">Только 3D-планета в абсолютно чёрном космосе OLED #000000</string>
+    <string name="mode_sky_desc">Реальный планетарий (GMST/LMST), Млечный Путь, планеты и «Вау-слой»</string>
+    <string name="mode_earth_moon_desc">3D-Земля и 3D-Луна с реальной астрономической фазой на фоне созвездий</string>
+
+    <!-- Section: Observer Coordinates (Latitude + Longitude) -->
+    <string name="section_observer_title">Координаты наблюдателя</string>
+    <string name="action_locate_once">Определить один раз</string>
+    <string name="action_locating">Определение…</string>
+    <string name="preset_timezone">По часовому поясу</string>
+    <string name="preset_moscow">Москва</string>
+    <string name="preset_spb">СПб</string>
+    <string name="preset_novosibirsk">Новосибирск</string>
+    <string name="preset_vladivostok">Владивосток</string>
+    <string name="label_latitude">Широта</string>
+    <string name="desc_latitude_tilt">Наклоняет Землю северным/южным полушарием к экрану и задаёт зенит неба</string>
+    <string name="label_longitude">Долгота</string>
+    <string name="latitude_north">%1$.1f°N</string>
+    <string name="latitude_south">%1$.1f°S</string>
+    <string name="latitude_zero">0.0°</string>
+    <string name="longitude_east">%1$.1f°E</string>
+    <string name="longitude_west">%1$.1f°W</string>
+    <string name="longitude_zero">0.0°</string>
+    <string name="longitude_auto_suffix"> (TZ)</string>
+    <string name="location_privacy_rationale">Координаты определяются один раз по нажатию кнопки и обрабатываются только на устройстве — по сети не передаются. Фоновый GPS не используется.</string>
+    <string name="location_status_updated">Координаты обновлены: %1$s %2$s</string>
+    <string name="location_status_denied">Доступ к примерной геолокации отклонён — используются координаты по часовому поясу или ручные ползунки.</string>
+    <string name="location_status_unavailable">Служба геолокации недоступна — оставлены текущие координаты.</string>
+    <string name="location_oneshot_placeholder_toast">Одноразовая coarse-геолокация будет подключена на этапе финальной сборки; выберите пресет или ползунки.</string>
+
+    <!-- Section: Time, Camera & Decorative Tilt-Spin -->
+    <string name="section_time_camera_title">Время и вращение</string>
+    <string name="label_sync_mode">Режим времени</string>
+    <string name="sync_mode_utc">Реальное UTC</string>
+    <string name="sync_mode_decorative">Декоративный</string>
+    <string name="label_camera_anchor">Ракурс камеры</string>
+    <string name="camera_anchor_timezone">Мой регион</string>
+    <string name="camera_anchor_terminator">Вид на терминатор</string>
+    <string name="label_camera_longitude">Долгота камеры</string>
+    <string name="action_reset_timezone">По часовому поясу</string>
+    <string name="label_decorative_tilt_spin">Вращать Землю наклоном телефона</string>
+    <string name="desc_decorative_tilt_spin">Наклон влево/вправо плавно ускоряет и меняет направление вращения Земли</string>
+    <string name="label_decorative_speed">Скорость / отклик наклона</string>
+    <string name="decorative_speed_value">%1$.1fx</string>
+    <string name="label_moon_orbit_scale">Масштаб орбиты Луны</string>
+    <string name="moon_orbit_scenic">Компактная орбита</string>
+    <string name="moon_orbit_true_scale">Дальняя орбита</string>
+    <string name="desc_moon_orbit_scenic">~2.5 R⊕ — Земля и Луна с реальной фазой видны в одном кадре</string>
+    <string name="desc_moon_orbit_true_scale">~60.3 R⊕ — реальная астрономическая дистанция до Луны</string>
+
+    <!-- Section: Starry Sky & Wow-Layer -->
+    <string name="label_star_catalog">Офлайн-каталог звёзд</string>
+    <string name="catalog_bsc5">BSC5 ~9 000</string>
+    <string name="catalog_hyg">HYG ~120 000</string>
+    <string name="desc_catalog_preview_cap">В превью сверху всегда используется быстрый BSC5; полный HYG активен на рабочем столе.</string>
+    <string name="label_milky_way">Млечный Путь</string>
+    <string name="desc_milky_way">Экваториальная панорама NASA SVS (KTX1/ETC2) в реальном положении J2000</string>
+    <string name="label_planets">Яркие планеты</string>
+    <string name="desc_planets">Венера, Марс, Юпитер и Сатурн по эфемеридам J2000</string>
+    <string name="label_star_bloom">HDR свечение (Bloom)</string>
+    <string name="desc_star_bloom">Мягкие ореолы вокруг самых ярких звёзд и планет</string>
+    <string name="label_wow_layer">«Вау-слой»</string>
+    <string name="desc_wow_layer">Галактики и туманности (M31, M42, M45, БМО/ММО, M8, M13)</string>
+    <string name="label_wow_labels">GL-подписи (RU/EN)</string>
+    <string name="desc_wow_labels">Атлас подписей созвездий и объектов глубокого космоса в OpenGL</string>
+    <string name="label_wow_label_mode">Показ подписей</string>
+    <string name="wow_label_on_aim">При наведении</string>
+    <string name="wow_label_always">Всегда</string>
+    <string name="wow_label_timed_pulse">По таймеру</string>
+    <string name="label_wow_scale">Увеличение объектов «Вау-слоя»</string>
+    <string name="wow_scale_value">%1$.1fx</string>
+
+    <!-- DSO Names (Wow-Layer) -->
+    <string name="dso_m31">M31 Галактика Андромеды</string>
+    <string name="dso_m42">M42 Туманность Ориона</string>
+    <string name="dso_m45">M45 Плеяды</string>
+    <string name="dso_lmc">Большое Магелланово Облако</string>
+    <string name="dso_smc">Малое Магелланово Облако</string>
+    <string name="dso_m51">M51 Галактика Водоворот</string>
+    <string name="dso_m8">M8 Туманность Лагуна</string>
+    <string name="dso_m13">M13 Скопление Геркулеса</string>
+
+    <!-- Section: Parallax & One UI gestures -->
+    <string name="section_parallax_title">Параллакс</string>
+    <string name="label_parallax_strength">Сила параллакса</string>
+    <string name="parallax_value_deg">±%1$.1f°</string>
+    <string name="parallax_sensors_disabled">Датчики отключены</string>
+    <string name="label_auto_center">Автоцентрирование угла хвата</string>
+    <string name="desc_auto_center">Плавное выравнивание (τ = 4 с). Устойчиво к магнитным чехлам MagSafe/Qi2</string>
+    <string name="label_launcher_swipe_parallax">Реакция на свайпы рабочих столов One UI</string>
+    <string name="desc_launcher_swipe_parallax">Плавный сдвиг камеры при перелистывании экранов лаунчера</string>
+
+    <!-- Section: Quality & Frame rate -->
+    <string name="section_quality_title">Качество и частота кадров</string>
+    <string name="label_texture_quality">Разрешение текстур рабочего стола</string>
+    <string name="desc_preview_quality_lock">Верхнее превью всегда работает в экономичном режиме 1K / 30 FPS для плавной прокрутки.</string>
+    <string name="quality_4k_chip">4K ~42 МБ</string>
+    <string name="quality_2k_chip">2K ~11 МБ</string>
+    <string name="quality_1k_chip">1K ~3 МБ</string>
+    <string name="label_fps_target">Частота кадров</string>
+    <string name="fps_30_chip">30 FPS (Экономия)</string>
+    <string name="fps_60_chip">60 FPS (Плавно)</string>
+
+    <!-- Section: Battery & Samsung One UI 8.0 -->
+    <string name="section_battery_oneui_title">Расход батареи и Samsung One UI 8.0</string>
+    <string name="warning_60fps_4k">Повышенный расход батареи: режим 60 FPS + 4K нагружает GPU сильнее стандартного пресета.</string>
+    <string name="tip_battery_saver">Battery Saver: для максимальной автономности рекомендуется 30 FPS + 2K (~11 МБ VRAM) и чистый OLED фон #000000.</string>
+    <string name="info_background_aod" formatted="false">Фон и AOD: 0% CPU — рендер Choreographer и датчики полностью останавливаются, когда экран скрыт или активен AOD.</string>
+    <string name="info_lock_screen_oneui">Экран блокировки One UI 8.0: работа на Lock Screen зависит от политик One UI / Good Lock; при ограничениях обои корректно работают на Home Screen.</string>
+    <string name="action_nasa_licenses">Лицензии и источники данных (NASA, BSC5, HYG)</string>
+
+    <!-- Dialog: Licenses -->
+    <string name="dialog_licenses_title">Лицензии и источники данных</string>
+    <string name="dialog_licenses_body">Текстуры Земли (Blue Marble Next Generation, Black Marble City Lights, карта рельефа), Млечного Пути (NASA SVS Deep Star Maps 2020) и Луны (NASA LRO CGI Moon Kit) подготовлены по открытым материалам NASA (Public Domain).\n\nЗвёздный каталог Yale Bright Star Catalog v5 (BSC5) — Public Domain.\n\nРасширенный звёздный каталог HYG Star Database (David Nash / Astronexus) распространяется по лицензии Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).\n\nЛоготипы и товарные знаки NASA не используются. Приложение написано на Kotlin, OpenGL ES 3.0, Jetpack Compose Material 3 и AndroidX DataStore.</string>
+    <string name="dialog_close">Закрыть</string>
+
+    <!-- Revision 0002: Stage 5 settings redesign -->
+    <string name="section_earth_moon_title">Земля и Луна</string>
+    <string name="section_clouds_title">Облака</string>
+    <string name="section_stars_title">Звёзды</string>
+    <string name="section_performance_title">Производительность и оформление</string>
+    <string name="label_earth_scale">Размер Земли</string>
+    <string name="earth_scale_value">%1$d%%</string>
+    <string name="earth_scale_caption_fit" formatted="false">100% — вписана в экран</string>
+    <string name="earth_scale_caption_auto" formatted="false">120% — авто при облаках</string>
+    <string name="earth_scale_caption_manual">Задано вручную</string>
+    <string name="earth_scale_cloud_hint" formatted="false">При включённых облаках Земля автоматически увеличивается до 120% — можно переопределить слайдером</string>
+    <string name="earth_scale_auto_chip" formatted="false">Авто 120%</string>
+    <string name="earth_scale_auto_chip_desc" formatted="false">Вернуть автоматический размер 120%</string>
+    <string name="label_earth_position">Позиция на экране</string>
+    <string name="position_center">Центр</string>
+    <string name="position_bottom">Снизу</string>
+    <string name="position_top">Сверху</string>
+    <string name="position_bottom_left">Угол ↙</string>
+    <string name="position_bottom_right">Угол ↘</string>
+    <string name="action_position_fine_tune">Точная настройка смещения</string>
+    <string name="action_position_fine_tune_hide">Скрыть смещение</string>
+    <string name="label_offset_x">Смещение X</string>
+    <string name="label_offset_y">Смещение Y</string>
+    <string name="offset_value_percent">%1$+d%%</string>
+    <string name="label_moon_enabled">Показывать 3D-Луну</string>
+    <string name="desc_moon_enabled">Можно отключить Луну на крупных масштабах Земли; освобождает память текстуры Луны</string>
+    <string name="label_cloud_mode">Тип облаков</string>
+    <string name="cloud_mode_basic">Базовый</string>
+    <string name="cloud_mode_pro">Pro (спутник)</string>
+    <string name="cloud_mode_off">Выкл</string>
+    <string name="desc_cloud_mode_basic">Процедурные облака без сети</string>
+    <string name="desc_cloud_mode_pro">Реальная облачность Земли со спутников. Нужно согласие на сетевое подключение</string>
+    <string name="desc_cloud_mode_off">Без облаков — чистая поверхность планеты</string>
+    <string name="label_cloud_coverage">Покрытие облаков</string>
+    <string name="cloud_coverage_value">%1$d%%</string>
+    <string name="label_cloud_speed">Скорость движения</string>
+    <string name="cloud_speed_value">%1$.1f×</string>
+    <string name="label_cloud_shadows">Мягкие тени на поверхности</string>
+    <string name="desc_cloud_shadows">Облака отбрасывают лёгкие тени на сушу и океан</string>
+    <string name="label_pro_source">Основной источник</string>
+    <string name="pro_source_eumetsat">EUMETSAT · Matt Eason (CC0), резерв NASA GIBS</string>
+    <string name="pro_source_gibs">NASA GIBS WMS</string>
+    <string name="pro_status_title">Состояние Pro-облаков</string>
+    <string name="pro_status_idle">Ожидание первого обновления</string>
+    <string name="pro_status_awaiting_consent">Нужно согласие на сетевое подключение — сеть сейчас не используется</string>
+    <string name="pro_status_updating">Обновление…</string>
+    <string name="pro_status_live">Актуальные данные — обновлено %1$s</string>
+    <string name="pro_status_cache">Работает из офлайн-кэша — данные от %1$s</string>
+    <string name="pro_status_fallback">Нет сети — процедурные облака</string>
+    <string name="pro_status_endpoint">Источник: %1$s</string>
+    <string name="pro_cloud_transparency">HTTPS-подключение только при видимых обоях к clouds.matteason.co.uk и gibs.earthdata.nasa.gov</string>
+    <string name="action_refresh_now">Обновить сейчас</string>
+    <string name="action_revoke_network">Отозвать доступ в сеть</string>
+    <string name="dialog_consent_title">Разрешить сетевое подключение?</string>
+    <string name="dialog_consent_why_title">Зачем нужно разрешение INTERNET</string>
+    <string name="dialog_consent_why_body">Только для загрузки глобальной карты облачности Земли раз в 30–180 минут и только пока обои на экране. Без фоновых сервисов, без телеметрии, без отправки геолокации или данных устройства.</string>
+    <string name="dialog_consent_where_title">Куда происходит подключение</string>
+    <string name="dialog_consent_host_matteason">https://clouds.matteason.co.uk — глобальный спутниковый композит EUMETSAT (лицензия CC0)</string>
+    <string name="dialog_consent_host_gibs">https://gibs.earthdata.nasa.gov — резервный открытый сервер NASA EOSDIS GIBS (только HTTPS)</string>
+    <string name="dialog_consent_allow">Разрешить подключение</string>
+    <string name="dialog_consent_decline">Оставить офлайн (Базовый)</string>
+    <string name="dialog_location_title">Доступ к примерному местоположению</string>
+    <string name="dialog_location_why_title">Зачем нужно разрешение</string>
+    <string name="dialog_location_why_body">Одноразовое определение приблизительной широты и долготы (с точностью до города) для правильного наклона Земли и звёздного неба над вашим горизонтом.</string>
+    <string name="dialog_location_where_title">Куда передаются данные</string>
+    <string name="dialog_location_where_body">Никуда. Координаты обрабатываются строго локально на устройстве и никогда не отправляются по сети.</string>
+    <string name="dialog_location_continue">Продолжить</string>
+    <string name="dialog_cancel">Отмена</string>
+    <string name="dialog_reset_title">Сбросить настройки?</string>
+    <string name="dialog_reset_body">Все параметры вернутся к значениям по умолчанию, включая согласие на сетевые подключения Pro-облаков.</string>
+    <string name="dialog_reset_confirm">Сбросить</string>
+    <string name="label_dynamic_color">Цвета системы (Material You)</string>
+    <string name="desc_dynamic_color">Выкл — фирменный графит и янтарь. Вкл — палитра из обоев и темы Android</string>
+    <string name="desc_dynamic_color_unavailable">Требуется Android 12 или новее</string>
+    <string name="action_reset_defaults">Сбросить к значениям по умолчанию</string>
+    <string name="action_reset_all_desc">Сбросить все настройки</string>
+    <string name="summary_scale">Масштаб %1$d%%</string>
+    <string name="summary_scale_auto">Масштаб %1$d%% (авто)</string>
+    <string name="summary_clouds">Облака: %1$s</string>
+    <string name="summary_stars_on">Звёзды активны</string>
+    <string name="summary_stars_off">Звёзды выкл</string>
+    <string name="hint_stars_earth_mode">В режиме «Земля» фон — чистый OLED-чёрный без звёзд. Звёзды и планеты включаются в режимах «Звёздное небо» и «Земля + Луна».</string>
+</resources>

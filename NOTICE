@@ -1,0 +1,78 @@
+Instant 3D Earth Live Wallpaper (Earth3DWallpaper)
+Copyright (C) 2026 DemonDN (https://github.com/demon-dn)
+
+This application source code is licensed under the GNU General Public License,
+version 3 (GPL-3.0). The full license text is provided in the LICENSE file.
+
+===============================================================================
+ADDITIONAL TERMS PURSUANT TO SECTION 7 OF GNU GPL v3.0
+===============================================================================
+
+1. Mandatory Attribution & Link Preservation (Section 7(b))
+   Every copy or modified version of the source code, and every compiled binary
+   distribution (APK / AAB), MUST retain this NOTICE file intact and preserve
+   visible author attribution with an active link to:
+
+       https://github.com/demon-dn
+
+   in project documentation, store listings of redistributed builds, and in the
+   interactive "About / Legal Notices" screen of the application ("Appropriate
+   Legal Notices" as defined in GPL-3.0 Section 5(d)).
+
+2. Origin & Brand Protection (Sections 7(c) and 7(e))
+   The origin of this software must not be misrepresented. Modified versions
+   MUST be clearly marked as modified and must not be presented as the original
+   official release. Neither the author name ("DemonDN"), the domain
+   ("github.com/demon-dn"), nor the official product title ("Instant 3D Earth Wallpaper")
+   may be used to endorse or promote derived works or unauthorized clones/reskins.
+
+3. Copyleft & Anti-Clone Notice
+   Any modified or redistributed APK/AAB based on this software MUST remain free
+   and open-source under GNU GPL v3.0, with the complete corresponding source
+   code made publicly available under the same license. Closed-source commercial
+   or ad-injected clones violate GNU GPL v3.0.
+
+===============================================================================
+ДОПОЛНИТЕЛЬНЫЕ УСЛОВИЯ В СООТВЕТСТВИИ С РАЗДЕЛОМ 7 GNU GPL v3.0 (RU)
+===============================================================================
+
+1. Обязательная атрибуция и ссылка на автора (раздел 7(b))
+   Каждая копия или модификация исходного кода, а также любой собранный
+   установочный пакет (APK / AAB), обязаны сохранять настоящий файл NOTICE без
+   изменений и содержать видимое указание авторства с активной ссылкой на:
+
+       https://github.com/demon-dn
+
+   в документации, описаниях распространяемых сборок и в разделе «О приложении /
+   Правовая информация» (Appropriate Legal Notices по разделу 5(d) GPL-3.0).
+
+2. Защита происхождения и названия (разделы 7(c) и 7(e))
+   Происхождение данного ПО запрещено искажать. Модифицированные версии должны
+   быть явно помечены как изменённые. Имя автора («DemonDN»), домен
+   («github.com/demon-dn») и официальное название («Instant 3D Earth Wallpaper») запрещено
+   использовать для продвижения или одобрения сторонних форков и клонов.
+
+3. Условие открытости кода (Copyleft)
+   Любой изменённый или повторно распространяемый APK/AAB на базе этого кода
+   обязан оставаться свободным и открытым под лицензией GNU GPL v3.0 с
+   публичным доступом к полному исходному коду. Закрытые платные копии и
+   версии со встроенной рекламой нарушают условия лицензии.
+
+===============================================================================
+THIRD-PARTY OPEN DATA ATTRIBUTION (See ATTRIBUTION.md for full details)
+===============================================================================
+
+- Planetary & Deep-Space Textures: NASA Earth Observatory / Visible Earth /
+  Scientific Visualization Studio (SVS) / Lunar Reconnaissance Orbiter (LRO)
+  (Public Domain; NOAA ETOPO2 integrated in SVS #3487).
+  This project is NOT affiliated with, endorsed by, or sponsored by NASA.
+- Yale Bright Star Catalog v5 (app/src/main/assets/catalogs/bsc5.bin):
+  Public Domain.
+- HYG Star Database v4.0 (app/src/main/assets/catalogs/hyg_high.bin):
+  David Nash / Astronexus — Creative Commons Attribution-ShareAlike 4.0
+  (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/.
+- Optional Live Satellite Cloud Overlays (HTTPS runtime only, after user consent):
+  * Matt Eason live-cloud-maps (clouds.matteason.co.uk) — CC0 1.0 Universal.
+    "Contains modified EUMETSAT data" (EUMETSAT NoConditions policy).
+  * NASA EOSDIS GIBS (gibs.earthdata.nasa.gov, MODIS_Terra_Cloud_Fraction_Day)
+    — NASA Open Data Policy.

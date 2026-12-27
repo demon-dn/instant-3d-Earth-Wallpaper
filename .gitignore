@@ -1,0 +1,39 @@
+# Gradle & Android
+.gradle/
+.kotlin/
+build/
+*/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+.externalNativeBuild/
+.navigation/
+
+# Signing keys & secrets
+*.jks
+*.keystore
+keystore.properties
+.env
+*.env.local
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Raw asset download cache
+tools/.cache/
+__pycache__/
+*.pyc
+
+# Internal development & planning guards
+docs/
+release/
+.agents/
+.codegraph/
+.projectmem/
+.scratch_tmp/
+GEMINI.md
+PROJECT_MAP.md

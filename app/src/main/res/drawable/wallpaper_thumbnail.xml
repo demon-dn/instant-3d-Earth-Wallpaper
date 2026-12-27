@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="320dp"
+    android:viewportWidth="180"
+    android:viewportHeight="320">
+    <!-- Deep space backdrop -->
+    <path
+        android:fillColor="#04070F"
+        android:pathData="M0,0h180v320h-180z" />
+    <!-- Atmosphere outer glow -->
+    <path
+        android:fillAlpha="0.28"
+        android:fillColor="#5AC8FA"
+        android:pathData="M90,94a66,66 0 1,0 0,132a66,66 0 1,0 0,-132z" />
+    <!-- Ocean sphere -->
+    <path
+        android:fillColor="#0F3D7A"
+        android:pathData="M90,102a58,58 0 1,0 0,116a58,58 0 1,0 0,-116z" />
+    <!-- Sunlit day hemisphere crescent -->
+    <path
+        android:fillColor="#2D7FF9"
+        android:pathData="M90,102A58,58 0 0,1 90,218A36,58 0 0,0 90,102Z" />
+    <!-- Simplified landmass silhouette -->
+    <path
+        android:fillAlpha="0.85"
+        android:fillColor="#38A169"
+        android:pathData="M78,124c10,-4 22,2 26,12c4,10 -4,20 -12,26c-6,5 -6,15 -14,18c-8,3 -14,-5 -12,-14c2,-9 -4,-16 0,-26c3,-8 6,-13 12,-16z" />
+    <!-- Night terminator shadow -->
+    <path
+        android:fillAlpha="0.58"
+        android:fillColor="#03060E"
+        android:pathData="M90,102A58,58 0 0,0 90,218A28,58 0 0,1 90,102Z" />
+</vector>

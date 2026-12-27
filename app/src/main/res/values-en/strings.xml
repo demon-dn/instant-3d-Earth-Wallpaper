@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Required by AndroidManifest.xml and res/xml/wallpaper.xml — keep these IDs -->
+    <string name="app_name">3D Earth Live Wallpaper</string>
+    <string name="wallpaper_description">Realistic 3D Earth, starry sky (BSC5/HYG), and Moon with real-time lighting</string>
+
+    <!-- Sticky Preview & CTA -->
+    <string name="preview_badge_mode_earth">1. Earth · OLED #000</string>
+    <string name="preview_badge_mode_sky">2. Starry Sky</string>
+    <string name="preview_badge_mode_earth_moon">3. Earth + Moon + Stars</string>
+    <string name="preview_badge_coords">%1$s %2$s</string>
+    <string name="preview_badge_coords_auto">%1$s %2$s · TZ</string>
+    <string name="preview_badge_caps">Preview 1K · 30 FPS</string>
+    <string name="preview_badge_utc">UTC</string>
+    <string name="preview_badge_decorative">Decorative</string>
+    <string name="preview_badge_decorative_speed">Decorative · %1$.1fx</string>
+    <string name="preview_badge_fps">%1$d FPS</string>
+    <string name="preview_badge_quality">%1$s</string>
+    <string name="preview_cta_apply">Set wallpaper</string>
+    <string name="preview_subtitle">OpenGL ES 3.0 · OLED #000000</string>
+    <string name="preview_tilt_hint_active">Tilt left/right to spin Earth</string>
+    <string name="preview_wallpaper_chooser_unavailable">Unable to open system live wallpaper picker</string>
+
+    <!-- Section: 3-Mode Selector -->
+    <string name="section_mode_title">Display mode</string>
+    <string name="mode_hot_swap_badge">Hot-swap</string>
+    <string name="mode_earth_title">Earth</string>
+    <string name="mode_sky_title">Starry sky</string>
+    <string name="mode_earth_moon_title">Earth + Moon</string>
+    <string name="mode_earth_desc">3D Earth alone in pure OLED #000000 deep space</string>
+    <string name="mode_sky_desc">Real planetarium (GMST/LMST), Milky Way, planets, and Wow-layer</string>
+    <string name="mode_earth_moon_desc">3D Earth and 3D Moon with real astronomical phase and stars</string>
+
+    <!-- Section: Observer Coordinates (Latitude + Longitude) -->
+    <string name="section_observer_title">Observer coordinates</string>
+    <string name="action_locate_once">Detect once</string>
+    <string name="action_locating">Locating…</string>
+    <string name="preset_timezone">By timezone</string>
+    <string name="preset_moscow">Moscow</string>
+    <string name="preset_spb">St. Petersburg</string>
+    <string name="preset_novosibirsk">Novosibirsk</string>
+    <string name="preset_vladivostok">Vladivostok</string>
+    <string name="label_latitude">Latitude</string>
+    <string name="desc_latitude_tilt">Tilts Earth toward your hemisphere and sets the sky zenith</string>
+    <string name="label_longitude">Longitude</string>
+    <string name="latitude_north">%1$.1f°N</string>
+    <string name="latitude_south">%1$.1f°S</string>
+    <string name="latitude_zero">0.0°</string>
+    <string name="longitude_east">%1$.1f°E</string>
+    <string name="longitude_west">%1$.1f°W</string>
+    <string name="longitude_zero">0.0°</string>
+    <string name="longitude_auto_suffix"> (TZ)</string>
+    <string name="location_privacy_rationale">Coordinates are read once when you tap the button and are processed on the device only — never sent over the network. No background GPS.</string>
+    <string name="location_status_updated">Coordinates updated: %1$s %2$s</string>
+    <string name="location_status_denied">Coarse location permission denied — falling back to timezone or manual sliders.</string>
+    <string name="location_status_unavailable">Location service unavailable — keeping current coordinates.</string>
+    <string name="location_oneshot_placeholder_toast">One-shot coarse location resolver will be wired in final integration; choose a preset or adjust sliders.</string>
+
+    <!-- Section: Time, Camera & Decorative Tilt-Spin -->
+    <string name="section_time_camera_title">Time and spin</string>
+    <string name="label_sync_mode">Time mode</string>
+    <string name="sync_mode_utc">Real-time UTC</string>
+    <string name="sync_mode_decorative">Decorative</string>
+    <string name="label_camera_anchor">Camera anchor</string>
+    <string name="camera_anchor_timezone">My region</string>
+    <string name="camera_anchor_terminator">Terminator view</string>
+    <string name="label_camera_longitude">Camera longitude</string>
+    <string name="action_reset_timezone">By timezone</string>
+    <string name="label_decorative_tilt_spin">Spin Earth by tilting phone</string>
+    <string name="desc_decorative_tilt_spin">Tilting left or right smoothly accelerates and reverses Earth rotation</string>
+    <string name="label_decorative_speed">Spin speed / tilt response</string>
+    <string name="decorative_speed_value">%1$.1fx</string>
+    <string name="label_moon_orbit_scale">Moon orbit scale</string>
+    <string name="moon_orbit_scenic">Compact orbit</string>
+    <string name="moon_orbit_true_scale">Far orbit</string>
+    <string name="desc_moon_orbit_scenic">~2.5 R⊕ — Earth and Moon with real phase visible together</string>
+    <string name="desc_moon_orbit_true_scale">~60.3 R⊕ — true astronomical Earth-Moon distance</string>
+
+    <!-- Section: Starry Sky & Wow-Layer -->
+    <string name="label_star_catalog">Offline star catalog</string>
+    <string name="catalog_bsc5">BSC5 ~9,000</string>
+    <string name="catalog_hyg">HYG ~120,000</string>
+    <string name="desc_catalog_preview_cap">Top preview always uses fast BSC5; full HYG runs on the home/lock screen.</string>
+    <string name="label_milky_way">Milky Way</string>
+    <string name="desc_milky_way">NASA SVS equatorial panorama (KTX1/ETC2) in J2000 coordinates</string>
+    <string name="label_planets">Bright planets</string>
+    <string name="desc_planets">Venus, Mars, Jupiter, and Saturn from J2000 ephemerides</string>
+    <string name="label_star_bloom">HDR glow (Bloom)</string>
+    <string name="desc_star_bloom">Soft halos around the brightest stars and planets</string>
+    <string name="label_wow_layer">Wow-layer</string>
+    <string name="desc_wow_layer">Galaxies and nebulae (M31, M42, M45, LMC/SMC, M8, M13)</string>
+    <string name="label_wow_labels">GL labels (RU/EN)</string>
+    <string name="desc_wow_labels">OpenGL label atlas for deep-sky objects</string>
+    <string name="label_wow_label_mode">Label visibility</string>
+    <string name="wow_label_on_aim">On aim</string>
+    <string name="wow_label_always">Always</string>
+    <string name="wow_label_timed_pulse">Timed pulse</string>
+    <string name="label_wow_scale">Wow-layer magnification</string>
+    <string name="wow_scale_value">%1$.1fx</string>
+
+    <!-- DSO Names (Wow-Layer) -->
+    <string name="dso_m31">M31 Andromeda Galaxy</string>
+    <string name="dso_m42">M42 Orion Nebula</string>
+    <string name="dso_m45">M45 Pleiades</string>
+    <string name="dso_lmc">Large Magellanic Cloud</string>
+    <string name="dso_smc">Small Magellanic Cloud</string>
+    <string name="dso_m51">M51 Whirlpool Galaxy</string>
+    <string name="dso_m8">M8 Lagoon Nebula</string>
+    <string name="dso_m13">M13 Hercules Cluster</string>
+
+    <!-- Section: Parallax & One UI gestures -->
+    <string name="section_parallax_title">Parallax</string>
+    <string name="label_parallax_strength">Parallax strength</string>
+    <string name="parallax_value_deg">±%1$.1f°</string>
+    <string name="parallax_sensors_disabled">Sensors disabled</string>
+    <string name="label_auto_center">Grip auto-centering</string>
+    <string name="desc_auto_center">Smooth recentering (τ = 4 s). Safe with MagSafe/Qi2 magnetic cases</string>
+    <string name="label_launcher_swipe_parallax">One UI home screen swipe parallax</string>
+    <string name="desc_launcher_swipe_parallax">Smooth camera shift when swiping launcher pages</string>
+
+    <!-- Section: Quality & Frame rate -->
+    <string name="section_quality_title">Quality &amp; frame rate</string>
+    <string name="label_texture_quality">Wallpaper texture resolution</string>
+    <string name="desc_preview_quality_lock">Top preview always runs at lightweight 1K / 30 FPS for smooth scrolling.</string>
+    <string name="quality_4k_chip">4K ~42 MB</string>
+    <string name="quality_2k_chip">2K ~11 MB</string>
+    <string name="quality_1k_chip">1K ~3 MB</string>
+    <string name="label_fps_target">Frame rate</string>
+    <string name="fps_30_chip">30 FPS (Eco)</string>
+    <string name="fps_60_chip">60 FPS (Smooth)</string>
+
+    <!-- Section: Battery & Samsung One UI 8.0 -->
+    <string name="section_battery_oneui_title">Battery &amp; Samsung One UI 8.0</string>
+    <string name="warning_60fps_4k">Higher battery usage: 60 FPS + 4K taxes the GPU more than the default preset.</string>
+    <string name="tip_battery_saver">Battery Saver: 30 FPS + 2K (~11 MB VRAM) with pure OLED #000000 space maximizes battery life.</string>
+    <string name="info_background_aod" formatted="false">Background &amp; AOD: 0% CPU — Choreographer rendering and sensors stop completely when hidden or in AOD.</string>
+    <string name="info_lock_screen_oneui">One UI 8.0 Lock Screen: lock screen support depends on One UI / Good Lock policies; when restricted, the wallpaper runs normally on Home Screen.</string>
+    <string name="action_nasa_licenses">Licenses &amp; data sources (NASA, BSC5, HYG)</string>
+
+    <!-- Dialog: Licenses -->
+    <string name="dialog_licenses_title">Licenses &amp; data sources</string>
+    <string name="dialog_licenses_body">Earth textures (Blue Marble Next Generation, Black Marble City Lights, elevation map), Milky Way panorama (NASA SVS Deep Star Maps 2020), and Moon map (NASA LRO CGI Moon Kit) are derived from open NASA datasets (Public Domain).\n\nYale Bright Star Catalog v5 (BSC5) is in the Public Domain.\n\nExtended HYG Star Database (David Nash / Astronexus) is licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).\n\nNo NASA logos or trademarks are used. Built with Kotlin, OpenGL ES 3.0, Jetpack Compose Material 3, and AndroidX DataStore.</string>
+    <string name="dialog_close">Close</string>
+
+    <!-- Revision 0002: Stage 5 settings redesign -->
+    <string name="section_earth_moon_title">Earth and Moon</string>
+    <string name="section_clouds_title">Clouds</string>
+    <string name="section_stars_title">Stars</string>
+    <string name="section_performance_title">Performance and appearance</string>
+    <string name="label_earth_scale">Earth size</string>
+    <string name="earth_scale_value">%1$d%%</string>
+    <string name="earth_scale_caption_fit" formatted="false">100% — fits the screen</string>
+    <string name="earth_scale_caption_auto" formatted="false">120% — auto with clouds</string>
+    <string name="earth_scale_caption_manual">Set manually</string>
+    <string name="earth_scale_cloud_hint" formatted="false">With clouds on, Earth automatically grows to 120% — override it with the slider</string>
+    <string name="earth_scale_auto_chip" formatted="false">Auto 120%</string>
+    <string name="earth_scale_auto_chip_desc" formatted="false">Restore automatic 120% size</string>
+    <string name="label_earth_position">Position on screen</string>
+    <string name="position_center">Center</string>
+    <string name="position_bottom">Bottom</string>
+    <string name="position_top">Top</string>
+    <string name="position_bottom_left">Corner ↙</string>
+    <string name="position_bottom_right">Corner ↘</string>
+    <string name="action_position_fine_tune">Fine-tune offset</string>
+    <string name="action_position_fine_tune_hide">Hide offset</string>
+    <string name="label_offset_x">Offset X</string>
+    <string name="label_offset_y">Offset Y</string>
+    <string name="offset_value_percent">%1$+d%%</string>
+    <string name="label_moon_enabled">Show 3D Moon</string>
+    <string name="desc_moon_enabled">Turn the Moon off at large Earth sizes; frees the Moon texture memory</string>
+    <string name="label_cloud_mode">Cloud type</string>
+    <string name="cloud_mode_basic">Basic</string>
+    <string name="cloud_mode_pro">Pro (satellite)</string>
+    <string name="cloud_mode_off">Off</string>
+    <string name="desc_cloud_mode_basic">Procedural clouds, no network</string>
+    <string name="desc_cloud_mode_pro">Real Earth cloud cover from satellites. Needs your consent for a network connection</string>
+    <string name="desc_cloud_mode_off">No clouds — clean planet surface</string>
+    <string name="label_cloud_coverage">Cloud coverage</string>
+    <string name="cloud_coverage_value">%1$d%%</string>
+    <string name="label_cloud_speed">Drift speed</string>
+    <string name="cloud_speed_value">%1$.1f×</string>
+    <string name="label_cloud_shadows">Soft surface shadows</string>
+    <string name="desc_cloud_shadows">Clouds cast light shadows on land and ocean</string>
+    <string name="label_pro_source">Primary source</string>
+    <string name="pro_source_eumetsat">EUMETSAT · Matt Eason (CC0), NASA GIBS fallback</string>
+    <string name="pro_source_gibs">NASA GIBS WMS</string>
+    <string name="pro_status_title">Pro clouds status</string>
+    <string name="pro_status_idle">Waiting for the first update</string>
+    <string name="pro_status_awaiting_consent">Network consent required — the network is not used right now</string>
+    <string name="pro_status_updating">Updating…</string>
+    <string name="pro_status_live">Up to date — updated %1$s</string>
+    <string name="pro_status_cache">Running from offline cache — data from %1$s</string>
+    <string name="pro_status_fallback">No network — procedural clouds</string>
+    <string name="pro_status_endpoint">Source: %1$s</string>
+    <string name="pro_cloud_transparency">HTTPS connections only while the wallpaper is visible, to clouds.matteason.co.uk and gibs.earthdata.nasa.gov</string>
+    <string name="action_refresh_now">Refresh now</string>
+    <string name="action_revoke_network">Revoke network access</string>
+    <string name="dialog_consent_title">Allow network connection?</string>
+    <string name="dialog_consent_why_title">Why the INTERNET permission is needed</string>
+    <string name="dialog_consent_why_body">Only to download the global Earth cloud map every 30–180 minutes, and only while the wallpaper is on screen. No background services, no telemetry, no location or device data is sent.</string>
+    <string name="dialog_consent_where_title">Where it connects</string>
+    <string name="dialog_consent_host_matteason">https://clouds.matteason.co.uk — global EUMETSAT satellite composite (CC0 license)</string>
+    <string name="dialog_consent_host_gibs">https://gibs.earthdata.nasa.gov — fallback open NASA EOSDIS GIBS server (HTTPS only)</string>
+    <string name="dialog_consent_allow">Allow connection</string>
+    <string name="dialog_consent_decline">Stay offline (Basic)</string>
+    <string name="dialog_location_title">Approximate location access</string>
+    <string name="dialog_location_why_title">Why it is needed</string>
+    <string name="dialog_location_why_body">A one-time lookup of your approximate latitude and longitude (city level) to tilt Earth and the starry sky correctly above your horizon.</string>
+    <string name="dialog_location_where_title">Where the data goes</string>
+    <string name="dialog_location_where_body">Nowhere. Coordinates are processed strictly on the device and are never sent over the network.</string>
+    <string name="dialog_location_continue">Continue</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_reset_title">Reset settings?</string>
+    <string name="dialog_reset_body">All settings return to their defaults, including the Pro clouds network consent.</string>
+    <string name="dialog_reset_confirm">Reset</string>
+    <string name="label_dynamic_color">System colors (Material You)</string>
+    <string name="desc_dynamic_color">Off — signature graphite and amber. On — palette from your wallpaper and Android theme</string>
+    <string name="desc_dynamic_color_unavailable">Requires Android 12 or newer</string>
+    <string name="action_reset_defaults">Reset to defaults</string>
+    <string name="action_reset_all_desc">Reset all settings</string>
+    <string name="summary_scale">Scale %1$d%%</string>
+    <string name="summary_scale_auto">Scale %1$d%% (auto)</string>
+    <string name="summary_clouds">Clouds: %1$s</string>
+    <string name="summary_stars_on">Stars active</string>
+    <string name="summary_stars_off">Stars off</string>
+    <string name="hint_stars_earth_mode">In Earth mode the background is pure OLED black with no stars. Stars and planets are enabled in Starry sky and Earth + Moon modes.</string>
+</resources>

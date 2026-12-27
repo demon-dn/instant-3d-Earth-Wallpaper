@@ -1,0 +1,117 @@
+name: Android CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test, Lint & Assemble Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify 6 KTX1 textures & 2 STR1 star catalogs
+        run: |
+          EARTH_KTX=(
+            "app/src/main/assets/textures/earth_day.ktx"
+            "app/src/main/assets/textures/earth_night.ktx"
+            "app/src/main/assets/textures/earth_clouds.ktx"
+            "app/src/main/assets/textures/earth_norm_spec.ktx"
+          )
+          ASTRO_ASSETS=(
+            "app/src/main/assets/textures/milky_way.ktx"
+            "app/src/main/assets/textures/moon_albedo_norm.ktx"
+            "app/src/main/assets/catalogs/bsc5.bin"
+            "app/src/main/assets/catalogs/hyg_high.bin"
+          )
+          MISSING_EARTH=0
+          for f in "${EARTH_KTX[@]}"; do
+            if [ ! -s "$f" ]; then
+              echo "Missing Earth KTX asset: $f"
+              MISSING_EARTH=1
+            fi
+          done
+          MISSING_ASTRO=0
+          for f in "${ASTRO_ASSETS[@]}"; do
+            if [ ! -s "$f" ]; then
+              echo "Missing astro KTX/STR1 asset: $f"
+              MISSING_ASTRO=1
+            fi
+          done
+          if [ "$MISSING_EARTH" -ne 0 ] || [ "$MISSING_ASTRO" -ne 0 ]; then
+            python3 -m pip install --upgrade pip numpy pillow
+          fi
+          if [ "$MISSING_EARTH" -ne 0 ]; then
+            python3 tools/prepare_nasa_assets.py
+          fi
+          if [ "$MISSING_ASTRO" -ne 0 ]; then
+            python3 tools/prepare_star_catalogs.py
+          fi
+
+      - name: Run unit tests, Android Lint, and Debug APK build
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      - name: Audit Debug APK (22 shaders, 2 permissions, 0 .so, ZIP_STORED)
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys, zipfile
+          apk = "app/build/outputs/apk/debug/app-debug.apk"
+          z = zipfile.ZipFile(apk)
+          errors = []
+          so = [n for n in z.namelist() if n.endswith(".so")]
+          if so:
+              errors.append(f".so files found (16 KB page size): {so}")
+          stored = [i for i in z.infolist() if i.filename.startswith("assets/") and i.filename.endswith((".ktx", ".bin"))]
+          ktx = [i for i in stored if i.filename.endswith(".ktx")]
+          binc = [i for i in stored if i.filename.endswith(".bin")]
+          if len(ktx) != 6 or len(binc) != 2:
+              errors.append(f"expected 6 .ktx + 2 .bin, got {len(ktx)} + {len(binc)}")
+          errors += [f"not ZIP_STORED: {i.filename}" for i in stored if i.compress_type != 0]
+          shaders = [n for n in z.namelist() if n.startswith("assets/shaders/") and n.endswith((".vert", ".frag"))]
+          bad = [n for n in shaders if b"#version 300 es" not in z.read(n)]
+          if len(shaders) != 22 or bad:
+              errors.append(f"expected 22 '#version 300 es' shaders, got {len(shaders)}, bad={bad}")
+          manifests = glob.glob("app/build/intermediates/merged_manifests/debug/**/AndroidManifest.xml", recursive=True)
+          if not manifests:
+              errors.append("merged debug AndroidManifest.xml not found")
+          else:
+              text = open(manifests[0], encoding="utf-8").read()
+              perms = sorted(re.findall(r'<uses-permission[^>]*android:name="([^"]+)"', text))
+              want = ["android.permission.ACCESS_COARSE_LOCATION", "android.permission.INTERNET"]
+              if perms != want:
+                  errors.append(f"permissions {perms} != {want}")
+              if 'android:usesCleartextTraffic="false"' not in text:
+                  errors.append('usesCleartextTraffic="false" missing')
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("APK audit OK: 22 shaders, 6 ktx + 2 bin ZIP_STORED, 0 .so, 2 permissions, cleartext=false")
+          PY
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

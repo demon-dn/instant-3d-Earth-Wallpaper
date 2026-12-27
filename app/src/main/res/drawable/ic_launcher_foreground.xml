@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Atmosphere halo -->
+    <path
+        android:fillAlpha="0.32"
+        android:fillColor="#5AC8FA"
+        android:pathData="M54,24a30,30 0 1,0 0,60a30,30 0 1,0 0,-60z" />
+    <!-- Earth disc -->
+    <path
+        android:fillColor="#1E6BB8"
+        android:pathData="M54,28a26,26 0 1,0 0,52a26,26 0 1,0 0,-52z" />
+    <!-- Land highlight -->
+    <path
+        android:fillColor="#48BB78"
+        android:pathData="M48,38c6,-2 14,1 16,7c2,6 -2,11 -7,15c-4,3 -4,8 -9,10c-5,2 -8,-3 -7,-8c1,-5 -2,-9 0,-15c2,-4 4,-7 7,-9z" />
+    <!-- Night hemisphere shade -->
+    <path
+        android:fillAlpha="0.52"
+        android:fillColor="#04070F"
+        android:pathData="M54,28A26,26 0 0,0 54,80A14,26 0 0,1 54,28Z" />
+</vector>
