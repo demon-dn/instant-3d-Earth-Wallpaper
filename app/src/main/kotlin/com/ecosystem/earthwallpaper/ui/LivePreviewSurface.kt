@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ecosystem.earthwallpaper.astronomy.LunarAndPlanetaryCalculator
+import com.ecosystem.earthwallpaper.astronomy.MarsAstronomyCalculator
 import com.ecosystem.earthwallpaper.astronomy.ObserverLocationEstimator
 import com.ecosystem.earthwallpaper.astronomy.SiderealTimeCalculator
 import com.ecosystem.earthwallpaper.astronomy.SolarPositionCalculator
@@ -33,6 +34,8 @@ import com.ecosystem.earthwallpaper.gl.RenderLoopThread
 import com.ecosystem.earthwallpaper.model.CelestialFrameState
 import com.ecosystem.earthwallpaper.model.ObserverGeoCoord
 import com.ecosystem.earthwallpaper.model.WallpaperFrameContext
+import com.ecosystem.earthwallpaper.rovers.RoverSyncCoordinator
+import com.ecosystem.earthwallpaper.satellites.TleRepository
 import com.ecosystem.earthwallpaper.sensors.ParallaxSensorController
 import com.ecosystem.earthwallpaper.settings.WallpaperConfig
 import java.util.TimeZone
@@ -138,10 +141,13 @@ private class PreviewRenderSession(
 ) {
     private val appContext: Context = context.applicationContext
     private val cloudCoordinator = CloudSyncCoordinator.getInstance(appContext)
+    private val roverCoordinator = RoverSyncCoordinator.getInstance(appContext)
+    private val tleRepository = TleRepository.getInstance(appContext)
     private val previewTag: String = "preview-${System.identityHashCode(this)}"
     private val powerManager: PowerManager? =
         appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private val solarCalculator = SolarPositionCalculator()
+    private val marsCalculator = MarsAstronomyCalculator()
     private val siderealCalculator = SiderealTimeCalculator()
     private val lunarPlanetaryCalculator = LunarAndPlanetaryCalculator()
     private val sensorController = ParallaxSensorController(appContext)
@@ -185,6 +191,8 @@ private class PreviewRenderSession(
         loadSingleKtxTexture = KtxTextureLoader::loadTexture,
         starCatalogProvider = StarCatalogLoader,
         cloudStateSource = cloudCoordinator,
+        roverStateSource = roverCoordinator,
+        orbitalTleSource = tleRepository,
         frameContextProvider = ::provideFrameContext,
     ).also { loop ->
         loop.setBatterySaverActive(batterySaverActive)
@@ -274,9 +282,11 @@ private class PreviewRenderSession(
     }
 
     fun updateConfig(newConfig: WallpaperConfig) {
-        val cappedConfig = newConfig.sanitized().withPreviewCaps()
+        val sanitized = newConfig.sanitized()
+        val cappedConfig = sanitized.withPreviewCaps()
         latestConfig = cappedConfig
         renderLoop.setConfig(cappedConfig)
+        tleRepository.onConfigUpdated(sanitized)
         syncLoopAndSensors()
     }
 
@@ -301,6 +311,8 @@ private class PreviewRenderSession(
         unregisterPowerSaveReceiver()
         sensorController.stop()
         cloudCoordinator.onEngineVisibilityChanged(previewTag, false)
+        roverCoordinator.onEngineVisibilityChanged(previewTag, false)
+        tleRepository.onEngineVisibilityChanged(previewTag, false)
         renderLoop.release()
     }
 
@@ -314,6 +326,8 @@ private class PreviewRenderSession(
         val active = resumed && surfaceReady
         renderLoop.setVisible(active)
         cloudCoordinator.onEngineVisibilityChanged(previewTag, active)
+        roverCoordinator.onEngineVisibilityChanged(previewTag, active)
+        tleRepository.onEngineVisibilityChanged(previewTag, active)
         val config = latestConfig
         val effectiveFps = if (batterySaverActive) {
             minOf(config.fpsTarget.fps, BATTERY_SAVER_FPS_CAP)
@@ -374,6 +388,19 @@ private class PreviewRenderSession(
         } else {
             emptyList()
         }
+        val marsState = marsCalculator.evaluate(
+            epochMillis = nowMillis,
+            timeZoneOffsetMillis = cachedTzOffsetMillis,
+            dtSec = dtSec,
+            config = config,
+            tiltRollDeg = tiltRollDeg,
+            isBatterySaver = batterySaverActive,
+        )
+        val areocentricPlanets = if (config.marsSolarPlanetsEnabled) {
+            lunarPlanetaryCalculator.evaluateAreocentricPlanets(nowMillis)
+        } else {
+            emptyList()
+        }
 
         return WallpaperFrameContext(
             config = config,
@@ -386,6 +413,8 @@ private class PreviewRenderSession(
                 eqToHorizontalMatrix = eqToHorMatrix,
                 moon = moon,
                 planets = planets,
+                areocentricPlanets = areocentricPlanets,
+                marsState = marsState,
             ),
             isLockScreen = lockScreen,
             elapsedTimeSec = elapsedSec,

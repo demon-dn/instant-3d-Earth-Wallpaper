@@ -457,4 +457,226 @@ class WallpaperConfigTest {
         assertEquals(EarthPositionPreset.BOTTOM, config.activePositionPreset())
         assertFalse(config.moonEnabled)
     }
+
+    // ---- Revision 1000 ----
+
+    @Test
+    fun rev1000DefaultModeRemainsEarth() {
+        val config = WallpaperConfig()
+        assertEquals(WallpaperMode.EARTH, config.wallpaperMode)
+        assertEquals(4, WallpaperMode.entries.size)
+        assertEquals(
+            listOf(
+                WallpaperMode.EARTH,
+                WallpaperMode.STARRY_SKY,
+                WallpaperMode.EARTH_MOON_SPACE,
+                WallpaperMode.MARS,
+            ),
+            WallpaperMode.entries.toList(),
+        )
+    }
+
+    @Test
+    fun rev1000ChangingMarsFieldsDoesNotAlterEarthCloudMoonOrStarFields() {
+        val baseline = WallpaperConfig()
+        val mutated = baseline.copy(
+            marsScalePercent = 135,
+            marsOffsetX = 0.4f,
+            marsOffsetY = -0.35f,
+            marsSyncMode = SyncMode.DECORATIVE,
+            marsCameraAnchor = CameraAnchor.USER_TIMEZONE,
+            marsCustomLongitudeDeg = 123.4f,
+            marsDecorativeSpeedMultiplier = 2.5f,
+            marsDecorativeTiltSpinEnabled = false,
+            marsOlympusHighlightEnabled = false,
+            marsMoonsEnabled = false,
+            marsMoonsScaleMultiplier = 4.5f,
+            marsOrbitLinesEnabled = true,
+            marsMoonLabelsEnabled = false,
+            marsRoversEnabled = false,
+            marsRoverLabelsEnabled = false,
+            marsRoverShowLastContactDate = false,
+            marsRoverShowInactive = false,
+            marsRoverMarkerSize = 1.8f,
+            marsShowIngenuity = true,
+            marsRoverOnlineSyncEnabled = true,
+            marsRoverNetworkConsentGranted = true,
+            marsStarCatalogTier = StarCatalogTier.HYG_HIGH,
+            marsMilkyWayEnabled = false,
+            marsWowLayerEnabled = false,
+            marsWowLabelsEnabled = false,
+            marsWowLabelMode = WowLabelMode.ALWAYS,
+            marsWowScaleMultiplier = 3.2f,
+            marsSolarPlanetsEnabled = false,
+            marsSolarPlanetsScaleMultiplier = 4.0f,
+            marsSolarPlanetLabelsEnabled = true,
+        )
+
+        assertEquals(baseline.earthScalePercent, mutated.earthScalePercent)
+        assertEquals(baseline.earthCloudAutoScaleEnabled, mutated.earthCloudAutoScaleEnabled)
+        assertEquals(baseline.earthOffsetX, mutated.earthOffsetX, 1e-6f)
+        assertEquals(baseline.earthOffsetY, mutated.earthOffsetY, 1e-6f)
+        assertEquals(baseline.cloudMode, mutated.cloudMode)
+        assertEquals(baseline.cloudCoverage, mutated.cloudCoverage, 1e-6f)
+        assertEquals(baseline.cloudSpeedMultiplier, mutated.cloudSpeedMultiplier, 1e-6f)
+        assertEquals(baseline.cloudShadowsEnabled, mutated.cloudShadowsEnabled)
+        assertEquals(baseline.moonEnabled, mutated.moonEnabled)
+        assertEquals(baseline.moonOrbitScale, mutated.moonOrbitScale)
+        assertEquals(baseline.syncMode, mutated.syncMode)
+        assertEquals(baseline.cameraAnchor, mutated.cameraAnchor)
+        assertEquals(baseline.customLongitudeDeg, mutated.customLongitudeDeg)
+        assertEquals(baseline.starCatalogTier, mutated.starCatalogTier)
+        assertEquals(baseline.milkyWayEnabled, mutated.milkyWayEnabled)
+        assertEquals(baseline.planetsEnabled, mutated.planetsEnabled)
+        assertEquals(baseline.wowLayerEnabled, mutated.wowLayerEnabled)
+        assertEquals(baseline.wowLabelsEnabled, mutated.wowLabelsEnabled)
+        assertEquals(baseline.wowLabelMode, mutated.wowLabelMode)
+        assertEquals(baseline.wowScaleMultiplier, mutated.wowScaleMultiplier, 1e-6f)
+
+        val prefs = mutablePreferencesOf()
+        prefs.writeWallpaperConfig(mutated)
+        val restored = prefs.toWallpaperConfig()
+        assertEquals(mutated, restored)
+    }
+
+    @Test
+    fun rev1000SanitizedForcesMarsRoverOnlineSyncOffWithoutConsent() {
+        val noConsent = WallpaperConfig(
+            marsRoverOnlineSyncEnabled = true,
+            marsRoverNetworkConsentGranted = false,
+        ).sanitized()
+        assertFalse(noConsent.marsRoverOnlineSyncEnabled)
+
+        val granted = WallpaperConfig(
+            marsRoverOnlineSyncEnabled = true,
+            marsRoverNetworkConsentGranted = true,
+        ).sanitized()
+        assertTrue(granted.marsRoverOnlineSyncEnabled)
+    }
+
+    @Test
+    fun rev1000ToMarsSkyProjectedConfigDoesNotMutateOriginal() {
+        val original = WallpaperConfig(
+            starCatalogTier = StarCatalogTier.BSC5_STANDARD,
+            milkyWayEnabled = true,
+            planetsEnabled = true,
+            wowLayerEnabled = true,
+            wowLabelsEnabled = true,
+            wowLabelMode = WowLabelMode.ON_AIM,
+            wowScaleMultiplier = 2.0f,
+            marsStarCatalogTier = StarCatalogTier.HYG_HIGH,
+            marsMilkyWayEnabled = false,
+            marsSolarPlanetsEnabled = false,
+            marsWowLayerEnabled = false,
+            marsWowLabelsEnabled = false,
+            marsWowLabelMode = WowLabelMode.ALWAYS,
+            marsWowScaleMultiplier = 3.1f,
+        )
+
+        val projected = original.toMarsSkyProjectedConfig()
+        assertEquals(StarCatalogTier.HYG_HIGH, projected.starCatalogTier)
+        assertFalse(projected.milkyWayEnabled)
+        assertFalse(projected.planetsEnabled)
+        assertFalse(projected.wowLayerEnabled)
+        assertFalse(projected.wowLabelsEnabled)
+        assertEquals(WowLabelMode.ALWAYS, projected.wowLabelMode)
+        assertEquals(3.1f, projected.wowScaleMultiplier, 1e-6f)
+
+        // Original non-Mars fields untouched
+        assertEquals(StarCatalogTier.BSC5_STANDARD, original.starCatalogTier)
+        assertTrue(original.milkyWayEnabled)
+        assertTrue(original.planetsEnabled)
+        assertTrue(original.wowLayerEnabled)
+        assertTrue(original.wowLabelsEnabled)
+        assertEquals(WowLabelMode.ON_AIM, original.wowLabelMode)
+        assertEquals(2.0f, original.wowScaleMultiplier, 1e-6f)
+
+        // Preview caps also cap Mars star catalog tier
+        val preview = original.withPreviewCaps()
+        assertEquals(StarCatalogTier.BSC5_STANDARD, preview.marsStarCatalogTier)
+    }
+
+    @Test
+    fun orbitDefaultsMatchSpecification() {
+        val config = WallpaperConfig()
+        assertTrue(config.orbitShowIss)
+        assertTrue(config.orbitShowTiangong)
+        assertEquals(1.0f, config.orbitSpeedMultiplier, 1e-6f)
+        assertEquals(OrbitStationSizePreset.MEDIUM, config.orbitStationSizePreset)
+        assertTrue(config.orbitLabelsEnabled)
+        assertFalse(config.orbitTleAutoUpdateEnabled)
+        assertFalse(config.orbitTleNetworkConsentGranted)
+        assertEquals(0.72f, OrbitStationSizePreset.SMALL.scaleFactor, 1e-6f)
+        assertEquals(1.00f, OrbitStationSizePreset.MEDIUM.scaleFactor, 1e-6f)
+        assertEquals(1.35f, OrbitStationSizePreset.LARGE.scaleFactor, 1e-6f)
+    }
+
+    @Test
+    fun orbitSpeedIsClampedToOneToTen() {
+        assertEquals(10.0f, WallpaperConfig(orbitSpeedMultiplier = 99f).sanitized().orbitSpeedMultiplier, 1e-6f)
+        assertEquals(1.0f, WallpaperConfig(orbitSpeedMultiplier = 0.1f).sanitized().orbitSpeedMultiplier, 1e-6f)
+        assertEquals(4.5f, WallpaperConfig(orbitSpeedMultiplier = 4.5f).sanitized().orbitSpeedMultiplier, 1e-6f)
+        assertEquals(
+            WallpaperConfig.DEFAULT_ORBIT_SPEED,
+            WallpaperConfig(orbitSpeedMultiplier = Float.NaN).sanitized().orbitSpeedMultiplier,
+            1e-6f,
+        )
+    }
+
+    @Test
+    fun orbitTleAutoUpdateRequiresConsent() {
+        assertFalse(
+            WallpaperConfig(orbitTleAutoUpdateEnabled = true, orbitTleNetworkConsentGranted = false)
+                .sanitized().orbitTleAutoUpdateEnabled,
+        )
+        assertTrue(
+            WallpaperConfig(orbitTleAutoUpdateEnabled = true, orbitTleNetworkConsentGranted = true)
+                .sanitized().orbitTleAutoUpdateEnabled,
+        )
+    }
+
+    @Test
+    fun isEarthOrbitActiveModeCoversAllModes() {
+        assertTrue(WallpaperConfig(wallpaperMode = WallpaperMode.EARTH).isEarthOrbitActiveMode())
+        assertTrue(WallpaperConfig(wallpaperMode = WallpaperMode.EARTH_MOON_SPACE).isEarthOrbitActiveMode())
+        assertFalse(WallpaperConfig(wallpaperMode = WallpaperMode.STARRY_SKY).isEarthOrbitActiveMode())
+        assertFalse(WallpaperConfig(wallpaperMode = WallpaperMode.MARS).isEarthOrbitActiveMode())
+    }
+
+    @Test
+    fun hasAnyOrbitalStationEnabledAndPreviewCapsKeepStations() {
+        assertTrue(WallpaperConfig().hasAnyOrbitalStationEnabled())
+        assertTrue(WallpaperConfig(orbitShowIss = false).hasAnyOrbitalStationEnabled())
+        assertTrue(WallpaperConfig(orbitShowTiangong = false).hasAnyOrbitalStationEnabled())
+        assertFalse(WallpaperConfig(orbitShowIss = false, orbitShowTiangong = false).hasAnyOrbitalStationEnabled())
+
+        val preview = WallpaperConfig(orbitSpeedMultiplier = 3f, orbitStationSizePreset = OrbitStationSizePreset.LARGE)
+            .withPreviewCaps()
+        assertTrue(preview.orbitShowIss)
+        assertTrue(preview.orbitShowTiangong)
+        assertEquals(3f, preview.orbitSpeedMultiplier, 1e-6f)
+        assertEquals(OrbitStationSizePreset.LARGE, preview.orbitStationSizePreset)
+    }
+
+    @Test
+    fun orbitKeysRoundTripThroughPreferencesAndReset() {
+        val custom = WallpaperConfig(
+            orbitShowIss = false,
+            orbitShowTiangong = false,
+            orbitSpeedMultiplier = 7.5f,
+            orbitStationSizePreset = OrbitStationSizePreset.SMALL,
+            orbitLabelsEnabled = false,
+            orbitTleAutoUpdateEnabled = true,
+            orbitTleNetworkConsentGranted = true,
+        )
+        val prefs = mutablePreferencesOf()
+        prefs.writeWallpaperConfig(custom)
+        assertEquals(custom, prefs.toWallpaperConfig())
+
+        prefs.resetToDefaultConfig()
+        assertEquals(WallpaperConfig(), prefs.toWallpaperConfig())
+
+        val bad = mutablePreferencesOf(stringPreferencesKey("orbit_station_size_preset") to "HUGE")
+        assertEquals(OrbitStationSizePreset.MEDIUM, bad.toWallpaperConfig().orbitStationSizePreset)
+    }
 }

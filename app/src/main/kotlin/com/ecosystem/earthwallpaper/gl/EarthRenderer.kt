@@ -25,6 +25,7 @@ class EarthRenderer(
     private val cloudStateSource: CloudStateSource = NoOpCloudStateSource,
     private val cloudLayerSuiteFactory: CloudLayerSuiteFactory = NoOpCloudLayerSuiteFactory,
     private val skyBackdrop: SkyBackgroundBackdrop? = null,
+    private val orbitalOverlayLayer: OrbitalOverlayLayer? = null,
 ) : SceneRenderer {
 
     private val appContext: Context = context.applicationContext
@@ -70,6 +71,7 @@ class EarthRenderer(
         viewportHeight = height
         updateProjectionMatrix(width, height)
         skyBackdrop?.onSurfaceChanged(width, height)
+        orbitalOverlayLayer?.onSurfaceChanged(width, height)
     }
 
     fun ensureResourcesLoaded(requestedMipSkip: Int) {
@@ -351,9 +353,24 @@ class EarthRenderer(
         atmoProg.setVec3("uCameraPos", camX, camY, camZ)
         mesh.draw()
 
+        if (frame.config.isEarthOrbitActiveMode()) {
+            orbitalOverlayLayer?.drawOnEarth(
+                frame = frame,
+                earthModelMatrix = earthModelMatrix,
+                viewProjMatrix = viewProjMatrix,
+                camX = camX,
+                camY = camY,
+                camZ = camZ,
+                sunX = sunX,
+                sunY = sunY,
+                sunZ = sunZ,
+            )
+        }
+
         // Restore default GL pipeline state
         GLES30.glDepthMask(true)
         GLES30.glDisable(GLES30.GL_BLEND)
+        GLES30.glEnable(GLES30.GL_CULL_FACE)
         GLES30.glCullFace(GLES30.GL_BACK)
     }
 
@@ -363,6 +380,7 @@ class EarthRenderer(
      */
     fun onConfigChangedOnGlThread(newConfig: WallpaperConfig) {
         if (effectiveCloudMode(newConfig) != CloudMode.PRO_SATELLITE) releaseSatelliteLayerIfResident()
+        orbitalOverlayLayer?.onConfigChangedOnGlThread(newConfig)
     }
 
     /** Frees the star backdrop VRAM (e.g. when Mode 3 draws its own sky). */
@@ -387,6 +405,7 @@ class EarthRenderer(
             suite.satellite.release(contextLost = false)
         }
         satelliteMayHoldVram = false
+        orbitalOverlayLayer?.release(contextLost = false)
         releaseSkyBackdrop()
     }
 
@@ -408,6 +427,8 @@ class EarthRenderer(
 
         skyBackdrop?.release(contextLost)
         skyBackdropActive = false
+
+        orbitalOverlayLayer?.release(contextLost)
 
         sphereMesh?.release(contextLost)
         sphereMesh = null

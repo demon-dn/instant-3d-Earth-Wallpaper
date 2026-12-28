@@ -29,7 +29,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Verify 6 KTX1 textures & 2 STR1 star catalogs
+      - name: Verify 8 KTX1 textures, 2 STR1 star catalogs, rovers.json, 2 GLB models & stations_fallback.tle
         run: |
           EARTH_KTX=(
             "app/src/main/assets/textures/earth_day.ktx"
@@ -43,6 +43,16 @@ jobs:
             "app/src/main/assets/catalogs/bsc5.bin"
             "app/src/main/assets/catalogs/hyg_high.bin"
           )
+          MARS_ASSETS=(
+            "app/src/main/assets/textures/mars_albedo.ktx"
+            "app/src/main/assets/textures/mars_norm_disp.ktx"
+            "app/src/main/assets/catalogs/rovers.json"
+          )
+          STATION_GLBS=(
+            "app/src/main/assets/models/iss.glb"
+            "app/src/main/assets/models/tianhe.glb"
+          )
+          FALLBACK_TLE="app/src/main/assets/tle/stations_fallback.tle"
           MISSING_EARTH=0
           for f in "${EARTH_KTX[@]}"; do
             if [ ! -s "$f" ]; then
@@ -57,6 +67,20 @@ jobs:
               MISSING_ASTRO=1
             fi
           done
+          MISSING_MARS=0
+          for f in "${MARS_ASSETS[@]}"; do
+            if [ ! -s "$f" ]; then
+              echo "Missing Mars KTX/JSON asset: $f"
+              MISSING_MARS=1
+            fi
+          done
+          MISSING_GLB=0
+          for f in "${STATION_GLBS[@]}"; do
+            if [ ! -s "$f" ]; then
+              echo "Missing station GLB model: $f"
+              MISSING_GLB=1
+            fi
+          done
           if [ "$MISSING_EARTH" -ne 0 ] || [ "$MISSING_ASTRO" -ne 0 ]; then
             python3 -m pip install --upgrade pip numpy pillow
           fi
@@ -66,13 +90,24 @@ jobs:
           if [ "$MISSING_ASTRO" -ne 0 ]; then
             python3 tools/prepare_star_catalogs.py
           fi
+          if [ "$MISSING_GLB" -ne 0 ]; then
+            python3 tools/prepare_station_models.py
+          fi
+          if [ "$MISSING_MARS" -ne 0 ]; then
+            echo "Mars assets missing; run tools/prepare_mars_assets.py and commit results."
+            exit 1
+          fi
+          if [ ! -s "$FALLBACK_TLE" ]; then
+            echo "Missing bundled TLE fallback: $FALLBACK_TLE"
+            exit 1
+          fi
 
       - name: Run unit tests, Android Lint, and Debug APK build
         run: |
           chmod +x gradlew
           ./gradlew testDebugUnitTest lintDebug assembleDebug
 
-      - name: Audit Debug APK (22 shaders, 2 permissions, 0 .so, ZIP_STORED)
+      - name: Audit Debug APK (36 shaders, 2 permissions, 0 .so, ZIP_STORED)
         run: |
           python3 - <<'PY'
           import glob, re, sys, zipfile
@@ -82,16 +117,32 @@ jobs:
           so = [n for n in z.namelist() if n.endswith(".so")]
           if so:
               errors.append(f".so files found (16 KB page size): {so}")
-          stored = [i for i in z.infolist() if i.filename.startswith("assets/") and i.filename.endswith((".ktx", ".bin"))]
+          stored = [
+              i for i in z.infolist()
+              if i.filename.startswith("assets/") and i.filename.endswith((".ktx", ".bin", ".json", ".glb", ".tle"))
+          ]
           ktx = [i for i in stored if i.filename.endswith(".ktx")]
           binc = [i for i in stored if i.filename.endswith(".bin")]
-          if len(ktx) != 6 or len(binc) != 2:
-              errors.append(f"expected 6 .ktx + 2 .bin, got {len(ktx)} + {len(binc)}")
+          jsons = [i for i in stored if i.filename.endswith(".json")]
+          glbs = [i for i in stored if i.filename.endswith(".glb")]
+          tles = [i for i in stored if i.filename.endswith(".tle")]
+          if len(ktx) != 8 or len(binc) != 2 or len(jsons) != 1 or len(glbs) != 2 or len(tles) != 1:
+              errors.append(
+                  f"expected 8 .ktx + 2 .bin + 1 .json + 2 .glb + 1 .tle, "
+                  f"got {len(ktx)} + {len(binc)} + {len(jsons)} + {len(glbs)} + {len(tles)}"
+              )
+          if not any(i.filename == "assets/catalogs/rovers.json" for i in jsons):
+              errors.append("missing assets/catalogs/rovers.json")
+          for expected_glb in ("assets/models/iss.glb", "assets/models/tianhe.glb"):
+              if not any(i.filename == expected_glb for i in glbs):
+                  errors.append(f"missing {expected_glb}")
+          if not any(i.filename == "assets/tle/stations_fallback.tle" for i in tles):
+              errors.append("missing assets/tle/stations_fallback.tle")
           errors += [f"not ZIP_STORED: {i.filename}" for i in stored if i.compress_type != 0]
           shaders = [n for n in z.namelist() if n.startswith("assets/shaders/") and n.endswith((".vert", ".frag"))]
           bad = [n for n in shaders if b"#version 300 es" not in z.read(n)]
-          if len(shaders) != 22 or bad:
-              errors.append(f"expected 22 '#version 300 es' shaders, got {len(shaders)}, bad={bad}")
+          if len(shaders) != 36 or bad:
+              errors.append(f"expected 36 '#version 300 es' shaders, got {len(shaders)}, bad={bad}")
           manifests = glob.glob("app/build/intermediates/merged_manifests/debug/**/AndroidManifest.xml", recursive=True)
           if not manifests:
               errors.append("merged debug AndroidManifest.xml not found")
@@ -106,7 +157,7 @@ jobs:
           if errors:
               print("\n".join(errors))
               sys.exit(1)
-          print("APK audit OK: 22 shaders, 6 ktx + 2 bin ZIP_STORED, 0 .so, 2 permissions, cleartext=false")
+          print("APK audit OK: 36 shaders, 8 ktx + 2 bin + 1 json + 2 glb + 1 tle ZIP_STORED, 0 .so, 2 permissions, cleartext=false")
           PY
 
       - name: Upload Debug APK artifact

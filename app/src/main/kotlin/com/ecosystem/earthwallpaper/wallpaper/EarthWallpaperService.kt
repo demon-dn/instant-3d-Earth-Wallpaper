@@ -17,6 +17,7 @@ import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import com.ecosystem.earthwallpaper.clouds.CloudSyncCoordinator
 import com.ecosystem.earthwallpaper.astronomy.LunarAndPlanetaryCalculator
+import com.ecosystem.earthwallpaper.astronomy.MarsAstronomyCalculator
 import com.ecosystem.earthwallpaper.astronomy.ObserverLocationEstimator
 import com.ecosystem.earthwallpaper.astronomy.SiderealTimeCalculator
 import com.ecosystem.earthwallpaper.astronomy.SolarPositionCalculator
@@ -26,6 +27,8 @@ import com.ecosystem.earthwallpaper.gl.RenderLoopThread
 import com.ecosystem.earthwallpaper.model.CelestialFrameState
 import com.ecosystem.earthwallpaper.model.ObserverGeoCoord
 import com.ecosystem.earthwallpaper.model.WallpaperFrameContext
+import com.ecosystem.earthwallpaper.rovers.RoverSyncCoordinator
+import com.ecosystem.earthwallpaper.satellites.TleRepository
 import com.ecosystem.earthwallpaper.sensors.ParallaxSensorController
 import com.ecosystem.earthwallpaper.settings.CloudMode
 import com.ecosystem.earthwallpaper.settings.DataStoreSettingsRepository
@@ -63,10 +66,13 @@ class EarthWallpaperService : WallpaperService() {
 
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         private val cloudCoordinator = CloudSyncCoordinator.getInstance(applicationContext)
+        private val roverCoordinator = RoverSyncCoordinator.getInstance(applicationContext)
+        private val tleRepository = TleRepository.getInstance(applicationContext)
         private val engineTag: String = "wallpaper-${System.identityHashCode(this)}"
         private val powerManager: PowerManager? =
             applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
         private val solarCalculator = SolarPositionCalculator()
+        private val marsCalculator = MarsAstronomyCalculator()
         private val siderealCalculator = SiderealTimeCalculator()
         private val lunarPlanetaryCalculator = LunarAndPlanetaryCalculator()
         private val sensorController = ParallaxSensorController(applicationContext)
@@ -109,6 +115,8 @@ class EarthWallpaperService : WallpaperService() {
             loadSingleKtxTexture = KtxTextureLoader::loadTexture,
             starCatalogProvider = StarCatalogLoader,
             cloudStateSource = cloudCoordinator,
+            roverStateSource = roverCoordinator,
+            orbitalTleSource = tleRepository,
             frameContextProvider = ::provideFrameContext,
         )
 
@@ -144,6 +152,8 @@ class EarthWallpaperService : WallpaperService() {
                     latestConfig = sanitized
                     renderLoop.setConfig(sanitized)
                     cloudCoordinator.onConfigUpdated(sanitized)
+                    roverCoordinator.onConfigUpdated(sanitized)
+                    tleRepository.onConfigUpdated(sanitized)
                     syncSensors()
                     if (modeChanged) {
                         runCatching { notifyColorsChanged() }
@@ -156,11 +166,6 @@ class EarthWallpaperService : WallpaperService() {
         override fun onWallpaperFlagsChanged(which: Int) {
             super.onWallpaperFlagsChanged(which)
             updateLockScreenFlag(which)
-        }
-
-        @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-        override fun onApplyWallpaper(which: Int): WallpaperDescription? {
-            return runCatching { super.onApplyWallpaper(which) }.getOrNull()
         }
 
         override fun onComputeColors(): WallpaperColors {
@@ -181,6 +186,11 @@ class EarthWallpaperService : WallpaperService() {
                     primary,
                     Color.valueOf(COLOR_TERMINATOR_AMBER_ARGB),
                     Color.valueOf(COLOR_LUNAR_SILVER_ARGB),
+                )
+                WallpaperMode.MARS -> WallpaperColors(
+                    primary,
+                    Color.valueOf(COLOR_MARS_RUST_ARGB),
+                    Color.valueOf(COLOR_TERMINATOR_AMBER_ARGB),
                 )
             }
         }
@@ -258,6 +268,8 @@ class EarthWallpaperService : WallpaperService() {
             super.onVisibilityChanged(visible)
             engineVisible = visible
             cloudCoordinator.onEngineVisibilityChanged(engineTag, visible)
+            roverCoordinator.onEngineVisibilityChanged(engineTag, visible)
+            tleRepository.onEngineVisibilityChanged(engineTag, visible)
             if (visible) {
                 val currentPowerSave = powerManager?.isPowerSaveMode == true
                 if (currentPowerSave != batterySaverActive) {
@@ -275,6 +287,8 @@ class EarthWallpaperService : WallpaperService() {
         override fun onDestroy() {
             engineVisible = false
             cloudCoordinator.onEngineVisibilityChanged(engineTag, false)
+            roverCoordinator.onEngineVisibilityChanged(engineTag, false)
+            tleRepository.onEngineVisibilityChanged(engineTag, false)
             configCollectorJob?.cancel()
             configCollectorJob = null
             scope.cancel()
@@ -331,6 +345,19 @@ class EarthWallpaperService : WallpaperService() {
             } else {
                 emptyList()
             }
+            val marsState = marsCalculator.evaluate(
+                epochMillis = nowMillis,
+                timeZoneOffsetMillis = cachedTzOffsetMillis,
+                dtSec = dtSec,
+                config = config,
+                tiltRollDeg = tiltRollDeg,
+                isBatterySaver = batterySaverActive,
+            )
+            val areocentricPlanets = if (config.marsSolarPlanetsEnabled) {
+                lunarPlanetaryCalculator.evaluateAreocentricPlanets(nowMillis)
+            } else {
+                emptyList()
+            }
 
             return WallpaperFrameContext(
                 config = config,
@@ -343,6 +370,8 @@ class EarthWallpaperService : WallpaperService() {
                     eqToHorizontalMatrix = eqToHorMatrix,
                     moon = moon,
                     planets = planets,
+                    areocentricPlanets = areocentricPlanets,
+                    marsState = marsState,
                 ),
                 isLockScreen = lockScreen,
                 elapsedTimeSec = elapsedSec,
@@ -446,11 +475,12 @@ class EarthWallpaperService : WallpaperService() {
         private const val TZ_REFRESH_INTERVAL_MS: Long = 1_000L
 
         // Pure OLED #000000 background + mode-adaptive accents for Material You / Samsung One UI 8.0
-        private const val COLOR_SPACE_OLED_BLACK_ARGB: Int = 0xFF000000.toInt()
+        @ColorInt private const val COLOR_SPACE_OLED_BLACK_ARGB: Int = 0xFF000000.toInt()
         @ColorInt private const val COLOR_TERMINATOR_AMBER_ARGB: Int = 0xFFE5A94E.toInt()
         @ColorInt private const val COLOR_SLATE_OCEAN_ARGB: Int = 0xFF2B4C6F.toInt()
-        private const val COLOR_STARLIGHT_BLUE_ARGB: Int = 0xFFB8D4FF.toInt()
-        private const val COLOR_NEBULA_VIOLET_ARGB: Int = 0xFF7C5CFA.toInt()
-        private const val COLOR_LUNAR_SILVER_ARGB: Int = 0xFFD6DCE5.toInt()
+        @ColorInt private const val COLOR_MARS_RUST_ARGB: Int = 0xFFC95B34.toInt()
+        @ColorInt private const val COLOR_STARLIGHT_BLUE_ARGB: Int = 0xFFB8D4FF.toInt()
+        @ColorInt private const val COLOR_NEBULA_VIOLET_ARGB: Int = 0xFF7C5CFA.toInt()
+        @ColorInt private const val COLOR_LUNAR_SILVER_ARGB: Int = 0xFFD6DCE5.toInt()
     }
 }

@@ -145,22 +145,53 @@ class CelestialEphemerisTest {
     }
 
     @Test
-    fun planetaryEphemerisOutputsFourUnitVectorsWithValidMagnitudes() {
+    fun planetaryEphemerisOutputsSevenGeocentricAndSevenAreocentricPlanets() {
         val calc = LunarAndPlanetaryCalculator()
         val epoch = utcMillis("2025-06-21T12:00:00Z")
 
         val planets = calc.evaluatePlanets(epoch)
-        assertEquals(listOf("venus", "mars", "jupiter", "saturn"), planets.map { it.id })
+        assertEquals(
+            listOf("mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune"),
+            planets.map { it.id },
+        )
+        assertFalse(planets.any { it.id == "earth" })
+        assertTrue(planets.first { it.id == "saturn" }.hasRings)
 
         for (planet in planets) {
             assertUnitVector(planet.eqX, planet.eqY, planet.eqZ)
-            assertTrue("Unexpected vmag for ${planet.id}: ${planet.vmag}", planet.vmag in -5.0f..3.0f)
+            assertTrue("Non-finite vmag for ${planet.id}: ${planet.vmag}", planet.vmag.isFinite())
+            assertTrue("Unexpected vmag for ${planet.id}: ${planet.vmag}", planet.vmag in -6.0f..10.0f)
+            assertTrue(
+                "Invalid angularDiameterRad for ${planet.id}: ${planet.angularDiameterRad}",
+                planet.angularDiameterRad.isFinite() && planet.angularDiameterRad > 0f,
+            )
             assertTrue(planet.r in 0f..1f && planet.g in 0f..1f && planet.b in 0f..1f)
+            assertTrue(planet.defaultNameRu.isNotBlank() && planet.defaultNameEn.isNotBlank())
         }
 
-        // Same 30s bucket uses cached instance
+        val areocentric = calc.evaluateAreocentricPlanets(epoch)
+        assertEquals(
+            listOf("mercury", "venus", "earth", "jupiter", "saturn", "uranus", "neptune"),
+            areocentric.map { it.id },
+        )
+        assertFalse(areocentric.any { it.id == "mars" })
+        assertTrue(areocentric.any { it.id == "earth" })
+        assertTrue(areocentric.first { it.id == "saturn" }.hasRings)
+
+        for (planet in areocentric) {
+            assertUnitVector(planet.eqX, planet.eqY, planet.eqZ)
+            assertTrue("Non-finite areocentric vmag for ${planet.id}", planet.vmag.isFinite())
+            assertTrue(
+                "Invalid areocentric angularDiameterRad for ${planet.id}",
+                planet.angularDiameterRad.isFinite() && planet.angularDiameterRad > 0f,
+            )
+        }
+
+        // Same 30s bucket uses cached instances
         val planetsCached = calc.evaluatePlanets(epoch + 5_000L)
+        val areoCached = calc.evaluateAreocentricPlanets(epoch + 5_000L)
         assertEquals(planets, planetsCached)
+        assertEquals(areocentric, areoCached)
     }
 
     @Test

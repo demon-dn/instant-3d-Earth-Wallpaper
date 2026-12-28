@@ -1,6 +1,7 @@
 package com.ecosystem.earthwallpaper.model
 
 import android.content.Context
+import com.ecosystem.earthwallpaper.gl.MarsCelestialState
 import com.ecosystem.earthwallpaper.settings.StarCatalogTier
 import com.ecosystem.earthwallpaper.settings.WallpaperConfig
 import java.nio.ByteBuffer
@@ -60,6 +61,10 @@ data class PlanetRenderItem(
     val r: Float,
     val g: Float,
     val b: Float,
+    val angularDiameterRad: Float = 0.00015f,
+    val defaultNameRu: String = id,
+    val defaultNameEn: String = id,
+    val hasRings: Boolean = false,
 )
 
 /**
@@ -90,6 +95,8 @@ data class CelestialFrameState(
     val eqToHorizontalMatrix: FloatArray,
     val moon: MoonRenderState,
     val planets: List<PlanetRenderItem>,
+    val areocentricPlanets: List<PlanetRenderItem> = emptyList(),
+    val marsState: MarsCelestialState = MarsCelestialState.DEFAULT,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -99,7 +106,9 @@ data class CelestialFrameState(
             lmstRad == other.lmstRad &&
             eqToHorizontalMatrix.contentEquals(other.eqToHorizontalMatrix) &&
             moon == other.moon &&
-            planets == other.planets
+            planets == other.planets &&
+            areocentricPlanets == other.areocentricPlanets &&
+            marsState == other.marsState
     }
 
     override fun hashCode(): Int {
@@ -109,6 +118,8 @@ data class CelestialFrameState(
         result = 31 * result + eqToHorizontalMatrix.contentHashCode()
         result = 31 * result + moon.hashCode()
         result = 31 * result + planets.hashCode()
+        result = 31 * result + areocentricPlanets.hashCode()
+        result = 31 * result + marsState.hashCode()
         return result
     }
 

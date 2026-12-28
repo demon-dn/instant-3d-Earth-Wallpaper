@@ -61,6 +61,7 @@ enum class WallpaperMode {
     EARTH,
     STARRY_SKY,
     EARTH_MOON_SPACE,
+    MARS,
 }
 
 enum class StarCatalogTier {
@@ -77,6 +78,13 @@ enum class WowLabelMode {
 enum class MoonOrbitScale {
     SCENIC,
     TRUE_SCALE,
+}
+
+/** Rev 2000 size preset for the ISS / Tiangong on-screen footprint (multiplies the base pixel size). */
+enum class OrbitStationSizePreset(val scaleFactor: Float) {
+    SMALL(0.72f),
+    MEDIUM(1.00f),
+    LARGE(1.35f),
 }
 
 @Suppress("DEPRECATION")
@@ -117,12 +125,72 @@ data class WallpaperConfig(
     val earthOffsetY: Float = 0.0f,
     val moonEnabled: Boolean = true,
     val dynamicColorEnabled: Boolean = false,
+    // Revision 1000 — isolated Mars mode settings (never mutates Earth/Cloud/Moon/Star keys)
+    val marsScalePercent: Int = DEFAULT_MARS_SCALE_PERCENT,
+    val marsOffsetX: Float = 0.0f,
+    val marsOffsetY: Float = 0.0f,
+    val marsSyncMode: SyncMode = SyncMode.REAL_TIME_UTC,
+    val marsCameraAnchor: CameraAnchor = CameraAnchor.TERMINATOR_VIEW,
+    val marsCustomLongitudeDeg: Float? = null,
+    val marsDecorativeSpeedMultiplier: Float = DEFAULT_DECORATIVE_SPEED,
+    val marsDecorativeTiltSpinEnabled: Boolean = true,
+    val marsOlympusHighlightEnabled: Boolean = true,
+    val marsMoonsEnabled: Boolean = true,
+    val marsMoonsScaleMultiplier: Float = DEFAULT_MARS_MOONS_SCALE,
+    val marsOrbitLinesEnabled: Boolean = false,
+    val marsMoonLabelsEnabled: Boolean = true,
+    val marsRoversEnabled: Boolean = true,
+    val marsRoverLabelsEnabled: Boolean = true,
+    val marsRoverShowLastContactDate: Boolean = true,
+    val marsRoverShowInactive: Boolean = true,
+    val marsRoverMarkerSize: Float = DEFAULT_ROVER_MARKER_SIZE,
+    val marsShowIngenuity: Boolean = false,
+    val marsRoverOnlineSyncEnabled: Boolean = false,
+    val marsRoverNetworkConsentGranted: Boolean = false,
+    val marsStarCatalogTier: StarCatalogTier = StarCatalogTier.BSC5_STANDARD,
+    val marsMilkyWayEnabled: Boolean = true,
+    val marsWowLayerEnabled: Boolean = true,
+    val marsWowLabelsEnabled: Boolean = true,
+    val marsWowLabelMode: WowLabelMode = WowLabelMode.ON_AIM,
+    val marsWowScaleMultiplier: Float = DEFAULT_WOW_SCALE,
+    val marsSolarPlanetsEnabled: Boolean = true,
+    val marsSolarPlanetsScaleMultiplier: Float = DEFAULT_SOLAR_PLANETS_SCALE,
+    val marsSolarPlanetLabelsEnabled: Boolean = false,
+    // Revision 2000 — Earth orbital stations (ISS & Tiangong)
+    val orbitShowIss: Boolean = true,
+    val orbitShowTiangong: Boolean = true,
+    val orbitSpeedMultiplier: Float = DEFAULT_ORBIT_SPEED,
+    val orbitStationSizePreset: OrbitStationSizePreset = OrbitStationSizePreset.MEDIUM,
+    val orbitLabelsEnabled: Boolean = true,
+    val orbitTleAutoUpdateEnabled: Boolean = false,
+    val orbitTleNetworkConsentGranted: Boolean = false,
 ) {
+    /** Orbital stations render in Earth and Earth+Moon modes, never in Starry Sky or Mars. */
+    fun isEarthOrbitActiveMode(): Boolean =
+        wallpaperMode == WallpaperMode.EARTH || wallpaperMode == WallpaperMode.EARTH_MOON_SPACE
+
+    fun hasAnyOrbitalStationEnabled(): Boolean = orbitShowIss || orbitShowTiangong
+
     fun withPreviewCaps(): WallpaperConfig = copy(
         textureQuality = TextureQuality.LOW_1K,
         fpsTarget = FpsTarget.ECO_30,
         starCatalogTier = StarCatalogTier.BSC5_STANDARD,
+        marsStarCatalogTier = StarCatalogTier.BSC5_STANDARD,
         isPreviewOverride = true,
+    )
+
+    /**
+     * Pure projection of Mars sky settings onto the generic starfield fields so `MarsRenderer`
+     * can reuse `StarfieldBackdropAdapter` without mutating non-Mars preferences.
+     */
+    fun toMarsSkyProjectedConfig(): WallpaperConfig = copy(
+        starCatalogTier = marsStarCatalogTier,
+        milkyWayEnabled = marsMilkyWayEnabled,
+        planetsEnabled = marsSolarPlanetsEnabled,
+        wowLayerEnabled = marsWowLayerEnabled,
+        wowLabelsEnabled = marsWowLabelsEnabled,
+        wowLabelMode = marsWowLabelMode,
+        wowScaleMultiplier = marsWowScaleMultiplier,
     )
 
     /** Earth scale actually rendered: auto `120 %` while clouds are on, else the manual `30..150 %`. */
@@ -167,6 +235,39 @@ data class WallpaperConfig(
         earthScalePercent = earthScalePercent.coerceIn(MIN_EARTH_SCALE_PERCENT, MAX_EARTH_SCALE_PERCENT),
         earthOffsetX = clampFinite(earthOffsetX, MIN_EARTH_OFFSET, MAX_EARTH_OFFSET, 0.0f),
         earthOffsetY = clampFinite(earthOffsetY, MIN_EARTH_OFFSET, MAX_EARTH_OFFSET, 0.0f),
+        // Revision 1000 — isolated Mars clamping & consent gate
+        marsScalePercent = marsScalePercent.coerceIn(MIN_MARS_SCALE_PERCENT, MAX_MARS_SCALE_PERCENT),
+        marsOffsetX = clampFinite(marsOffsetX, MIN_MARS_OFFSET, MAX_MARS_OFFSET, 0.0f),
+        marsOffsetY = clampFinite(marsOffsetY, MIN_MARS_OFFSET, MAX_MARS_OFFSET, 0.0f),
+        marsCustomLongitudeDeg = marsCustomLongitudeDeg?.let { lon ->
+            if (lon.isFinite()) lon.coerceIn(MIN_LONGITUDE_DEG, MAX_LONGITUDE_DEG) else null
+        },
+        marsDecorativeSpeedMultiplier = clampFinite(
+            marsDecorativeSpeedMultiplier, MIN_DECORATIVE_SPEED, MAX_DECORATIVE_SPEED, DEFAULT_DECORATIVE_SPEED,
+        ),
+        marsMoonsScaleMultiplier = clampFinite(
+            marsMoonsScaleMultiplier, MIN_MARS_MOONS_SCALE, MAX_MARS_MOONS_SCALE, DEFAULT_MARS_MOONS_SCALE,
+        ),
+        marsRoverMarkerSize = clampFinite(
+            marsRoverMarkerSize, MIN_ROVER_MARKER_SIZE, MAX_ROVER_MARKER_SIZE, DEFAULT_ROVER_MARKER_SIZE,
+        ),
+        // Security invariant: online rover sync can never be active without explicit user consent.
+        marsRoverOnlineSyncEnabled = marsRoverOnlineSyncEnabled && marsRoverNetworkConsentGranted,
+        marsWowScaleMultiplier = clampFinite(
+            marsWowScaleMultiplier, MIN_WOW_SCALE, MAX_WOW_SCALE, DEFAULT_WOW_SCALE,
+        ),
+        marsSolarPlanetsScaleMultiplier = clampFinite(
+            marsSolarPlanetsScaleMultiplier,
+            MIN_SOLAR_PLANETS_SCALE,
+            MAX_SOLAR_PLANETS_SCALE,
+            DEFAULT_SOLAR_PLANETS_SCALE,
+        ),
+        // Revision 2000 — orbit speed clamp & consent gate
+        orbitSpeedMultiplier = clampFinite(
+            orbitSpeedMultiplier, MIN_ORBIT_SPEED, MAX_ORBIT_SPEED, DEFAULT_ORBIT_SPEED,
+        ),
+        // Security invariant: online Celestrak TLE sync can never run without explicit user consent.
+        orbitTleAutoUpdateEnabled = orbitTleAutoUpdateEnabled && orbitTleNetworkConsentGranted,
     )
 
     companion object {
@@ -198,6 +299,27 @@ data class WallpaperConfig(
         const val MIN_EARTH_OFFSET: Float = -1.0f
         const val MAX_EARTH_OFFSET: Float = 1.0f
         const val DEFAULT_PRESET_TOLERANCE: Float = 0.03f
+
+        // Revision 1000
+        const val MIN_MARS_SCALE_PERCENT: Int = 30
+        const val MAX_MARS_SCALE_PERCENT: Int = 150
+        const val DEFAULT_MARS_SCALE_PERCENT: Int = 85
+        const val MIN_MARS_OFFSET: Float = -1.0f
+        const val MAX_MARS_OFFSET: Float = 1.0f
+        const val MIN_MARS_MOONS_SCALE: Float = 1.0f
+        const val MAX_MARS_MOONS_SCALE: Float = 5.0f
+        const val DEFAULT_MARS_MOONS_SCALE: Float = 2.5f
+        const val MIN_ROVER_MARKER_SIZE: Float = 0.6f
+        const val MAX_ROVER_MARKER_SIZE: Float = 2.0f
+        const val DEFAULT_ROVER_MARKER_SIZE: Float = 1.0f
+        const val MIN_SOLAR_PLANETS_SCALE: Float = 1.0f
+        const val MAX_SOLAR_PLANETS_SCALE: Float = 5.0f
+        const val DEFAULT_SOLAR_PLANETS_SCALE: Float = 2.0f
+
+        // Revision 2000
+        const val MIN_ORBIT_SPEED: Float = 1.0f
+        const val MAX_ORBIT_SPEED: Float = 10.0f
+        const val DEFAULT_ORBIT_SPEED: Float = 1.0f
 
         private fun clampFinite(value: Float, min: Float, max: Float, fallback: Float): Float =
             if (value.isFinite()) value.coerceIn(min, max) else fallback

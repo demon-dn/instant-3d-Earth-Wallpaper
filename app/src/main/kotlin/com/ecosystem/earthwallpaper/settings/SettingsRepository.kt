@@ -89,6 +89,47 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
         val EARTH_OFFSET_Y = floatPreferencesKey("earth_offset_y")
         val MOON_ENABLED = booleanPreferencesKey("moon_enabled")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
+
+        // Revision 1000 — isolated Mars keys
+        val MARS_SCALE_PERCENT = intPreferencesKey("mars_scale_percent")
+        val MARS_OFFSET_X = floatPreferencesKey("mars_offset_x")
+        val MARS_OFFSET_Y = floatPreferencesKey("mars_offset_y")
+        val MARS_SYNC_MODE = stringPreferencesKey("mars_sync_mode")
+        val MARS_CAMERA_ANCHOR = stringPreferencesKey("mars_camera_anchor")
+        val MARS_CUSTOM_LONGITUDE_DEG = floatPreferencesKey("mars_custom_longitude_deg")
+        val MARS_DECORATIVE_SPEED_MULTIPLIER = floatPreferencesKey("mars_decorative_speed_multiplier")
+        val MARS_DECORATIVE_TILT_SPIN_ENABLED = booleanPreferencesKey("mars_decorative_tilt_spin_enabled")
+        val MARS_OLYMPUS_HIGHLIGHT_ENABLED = booleanPreferencesKey("mars_olympus_highlight_enabled")
+        val MARS_MOONS_ENABLED = booleanPreferencesKey("mars_moons_enabled")
+        val MARS_MOONS_SCALE_MULTIPLIER = floatPreferencesKey("mars_moons_scale_multiplier")
+        val MARS_ORBIT_LINES_ENABLED = booleanPreferencesKey("mars_orbit_lines_enabled")
+        val MARS_MOON_LABELS_ENABLED = booleanPreferencesKey("mars_moon_labels_enabled")
+        val MARS_ROVERS_ENABLED = booleanPreferencesKey("mars_rovers_enabled")
+        val MARS_ROVER_LABELS_ENABLED = booleanPreferencesKey("mars_rover_labels_enabled")
+        val MARS_ROVER_SHOW_LAST_CONTACT_DATE = booleanPreferencesKey("mars_rover_show_last_contact_date")
+        val MARS_ROVER_SHOW_INACTIVE = booleanPreferencesKey("mars_rover_show_inactive")
+        val MARS_ROVER_MARKER_SIZE = floatPreferencesKey("mars_rover_marker_size")
+        val MARS_SHOW_INGENUITY = booleanPreferencesKey("mars_show_ingenuity")
+        val MARS_ROVER_ONLINE_SYNC_ENABLED = booleanPreferencesKey("mars_rover_online_sync_enabled")
+        val MARS_ROVER_NETWORK_CONSENT_GRANTED = booleanPreferencesKey("mars_rover_network_consent_granted")
+        val MARS_STAR_CATALOG_TIER = stringPreferencesKey("mars_star_catalog_tier")
+        val MARS_MILKY_WAY_ENABLED = booleanPreferencesKey("mars_milky_way_enabled")
+        val MARS_WOW_LAYER_ENABLED = booleanPreferencesKey("mars_wow_layer_enabled")
+        val MARS_WOW_LABELS_ENABLED = booleanPreferencesKey("mars_wow_labels_enabled")
+        val MARS_WOW_LABEL_MODE = stringPreferencesKey("mars_wow_label_mode")
+        val MARS_WOW_SCALE_MULTIPLIER = floatPreferencesKey("mars_wow_scale_multiplier")
+        val MARS_SOLAR_PLANETS_ENABLED = booleanPreferencesKey("mars_solar_planets_enabled")
+        val MARS_SOLAR_PLANETS_SCALE_MULTIPLIER = floatPreferencesKey("mars_solar_planets_scale_multiplier")
+        val MARS_SOLAR_PLANET_LABELS_ENABLED = booleanPreferencesKey("mars_solar_planet_labels_enabled")
+
+        // Revision 2000 — Earth orbital stations
+        val ORBIT_SHOW_ISS = booleanPreferencesKey("orbit_show_iss")
+        val ORBIT_SHOW_TIANGONG = booleanPreferencesKey("orbit_show_tiangong")
+        val ORBIT_SPEED_MULTIPLIER = floatPreferencesKey("orbit_speed_multiplier")
+        val ORBIT_STATION_SIZE_PRESET = stringPreferencesKey("orbit_station_size_preset")
+        val ORBIT_LABELS_ENABLED = booleanPreferencesKey("orbit_labels_enabled")
+        val ORBIT_TLE_AUTO_UPDATE_ENABLED = booleanPreferencesKey("orbit_tle_auto_update_enabled")
+        val ORBIT_TLE_NETWORK_CONSENT_GRANTED = booleanPreferencesKey("orbit_tle_network_consent_granted")
     }
 
     @Suppress("DEPRECATION")
@@ -158,6 +199,69 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
                 earthOffsetY = this[Keys.EARTH_OFFSET_Y] ?: defaults.earthOffsetY,
                 moonEnabled = this[Keys.MOON_ENABLED] ?: defaults.moonEnabled,
                 dynamicColorEnabled = this[Keys.DYNAMIC_COLOR_ENABLED] ?: defaults.dynamicColorEnabled,
+                marsScalePercent = this[Keys.MARS_SCALE_PERCENT] ?: defaults.marsScalePercent,
+                marsOffsetX = this[Keys.MARS_OFFSET_X] ?: defaults.marsOffsetX,
+                marsOffsetY = this[Keys.MARS_OFFSET_Y] ?: defaults.marsOffsetY,
+                marsSyncMode = enumOrDefault(this[Keys.MARS_SYNC_MODE], defaults.marsSyncMode),
+                marsCameraAnchor = enumOrDefault(this[Keys.MARS_CAMERA_ANCHOR], defaults.marsCameraAnchor),
+                marsCustomLongitudeDeg = this[Keys.MARS_CUSTOM_LONGITUDE_DEG],
+                marsDecorativeSpeedMultiplier = this[Keys.MARS_DECORATIVE_SPEED_MULTIPLIER]
+                    ?: defaults.marsDecorativeSpeedMultiplier,
+                marsDecorativeTiltSpinEnabled = this[Keys.MARS_DECORATIVE_TILT_SPIN_ENABLED]
+                    ?: defaults.marsDecorativeTiltSpinEnabled,
+                marsOlympusHighlightEnabled = this[Keys.MARS_OLYMPUS_HIGHLIGHT_ENABLED]
+                    ?: defaults.marsOlympusHighlightEnabled,
+                marsMoonsEnabled = this[Keys.MARS_MOONS_ENABLED] ?: defaults.marsMoonsEnabled,
+                marsMoonsScaleMultiplier = this[Keys.MARS_MOONS_SCALE_MULTIPLIER]
+                    ?: defaults.marsMoonsScaleMultiplier,
+                marsOrbitLinesEnabled = this[Keys.MARS_ORBIT_LINES_ENABLED]
+                    ?: defaults.marsOrbitLinesEnabled,
+                marsMoonLabelsEnabled = this[Keys.MARS_MOON_LABELS_ENABLED]
+                    ?: defaults.marsMoonLabelsEnabled,
+                marsRoversEnabled = this[Keys.MARS_ROVERS_ENABLED] ?: defaults.marsRoversEnabled,
+                marsRoverLabelsEnabled = this[Keys.MARS_ROVER_LABELS_ENABLED]
+                    ?: defaults.marsRoverLabelsEnabled,
+                marsRoverShowLastContactDate = this[Keys.MARS_ROVER_SHOW_LAST_CONTACT_DATE]
+                    ?: defaults.marsRoverShowLastContactDate,
+                marsRoverShowInactive = this[Keys.MARS_ROVER_SHOW_INACTIVE]
+                    ?: defaults.marsRoverShowInactive,
+                marsRoverMarkerSize = this[Keys.MARS_ROVER_MARKER_SIZE] ?: defaults.marsRoverMarkerSize,
+                marsShowIngenuity = this[Keys.MARS_SHOW_INGENUITY] ?: defaults.marsShowIngenuity,
+                marsRoverOnlineSyncEnabled = this[Keys.MARS_ROVER_ONLINE_SYNC_ENABLED]
+                    ?: defaults.marsRoverOnlineSyncEnabled,
+                marsRoverNetworkConsentGranted = this[Keys.MARS_ROVER_NETWORK_CONSENT_GRANTED]
+                    ?: defaults.marsRoverNetworkConsentGranted,
+                marsStarCatalogTier = enumOrDefault(
+                    this[Keys.MARS_STAR_CATALOG_TIER],
+                    defaults.marsStarCatalogTier,
+                ),
+                marsMilkyWayEnabled = this[Keys.MARS_MILKY_WAY_ENABLED] ?: defaults.marsMilkyWayEnabled,
+                marsWowLayerEnabled = this[Keys.MARS_WOW_LAYER_ENABLED] ?: defaults.marsWowLayerEnabled,
+                marsWowLabelsEnabled = this[Keys.MARS_WOW_LABELS_ENABLED] ?: defaults.marsWowLabelsEnabled,
+                marsWowLabelMode = enumOrDefault(
+                    this[Keys.MARS_WOW_LABEL_MODE],
+                    defaults.marsWowLabelMode,
+                ),
+                marsWowScaleMultiplier = this[Keys.MARS_WOW_SCALE_MULTIPLIER]
+                    ?: defaults.marsWowScaleMultiplier,
+                marsSolarPlanetsEnabled = this[Keys.MARS_SOLAR_PLANETS_ENABLED]
+                    ?: defaults.marsSolarPlanetsEnabled,
+                marsSolarPlanetsScaleMultiplier = this[Keys.MARS_SOLAR_PLANETS_SCALE_MULTIPLIER]
+                    ?: defaults.marsSolarPlanetsScaleMultiplier,
+                marsSolarPlanetLabelsEnabled = this[Keys.MARS_SOLAR_PLANET_LABELS_ENABLED]
+                    ?: defaults.marsSolarPlanetLabelsEnabled,
+                orbitShowIss = this[Keys.ORBIT_SHOW_ISS] ?: defaults.orbitShowIss,
+                orbitShowTiangong = this[Keys.ORBIT_SHOW_TIANGONG] ?: defaults.orbitShowTiangong,
+                orbitSpeedMultiplier = this[Keys.ORBIT_SPEED_MULTIPLIER] ?: defaults.orbitSpeedMultiplier,
+                orbitStationSizePreset = enumOrDefault(
+                    this[Keys.ORBIT_STATION_SIZE_PRESET],
+                    defaults.orbitStationSizePreset,
+                ),
+                orbitLabelsEnabled = this[Keys.ORBIT_LABELS_ENABLED] ?: defaults.orbitLabelsEnabled,
+                orbitTleAutoUpdateEnabled = this[Keys.ORBIT_TLE_AUTO_UPDATE_ENABLED]
+                    ?: defaults.orbitTleAutoUpdateEnabled,
+                orbitTleNetworkConsentGranted = this[Keys.ORBIT_TLE_NETWORK_CONSENT_GRANTED]
+                    ?: defaults.orbitTleNetworkConsentGranted,
             ).sanitized()
         }
 
@@ -204,6 +308,47 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
             this[Keys.EARTH_OFFSET_Y] = config.earthOffsetY
             this[Keys.MOON_ENABLED] = config.moonEnabled
             this[Keys.DYNAMIC_COLOR_ENABLED] = config.dynamicColorEnabled
+            this[Keys.MARS_SCALE_PERCENT] = config.marsScalePercent
+            this[Keys.MARS_OFFSET_X] = config.marsOffsetX
+            this[Keys.MARS_OFFSET_Y] = config.marsOffsetY
+            this[Keys.MARS_SYNC_MODE] = config.marsSyncMode.name
+            this[Keys.MARS_CAMERA_ANCHOR] = config.marsCameraAnchor.name
+            if (config.marsCustomLongitudeDeg != null) {
+                this[Keys.MARS_CUSTOM_LONGITUDE_DEG] = config.marsCustomLongitudeDeg
+            } else {
+                remove(Keys.MARS_CUSTOM_LONGITUDE_DEG)
+            }
+            this[Keys.MARS_DECORATIVE_SPEED_MULTIPLIER] = config.marsDecorativeSpeedMultiplier
+            this[Keys.MARS_DECORATIVE_TILT_SPIN_ENABLED] = config.marsDecorativeTiltSpinEnabled
+            this[Keys.MARS_OLYMPUS_HIGHLIGHT_ENABLED] = config.marsOlympusHighlightEnabled
+            this[Keys.MARS_MOONS_ENABLED] = config.marsMoonsEnabled
+            this[Keys.MARS_MOONS_SCALE_MULTIPLIER] = config.marsMoonsScaleMultiplier
+            this[Keys.MARS_ORBIT_LINES_ENABLED] = config.marsOrbitLinesEnabled
+            this[Keys.MARS_MOON_LABELS_ENABLED] = config.marsMoonLabelsEnabled
+            this[Keys.MARS_ROVERS_ENABLED] = config.marsRoversEnabled
+            this[Keys.MARS_ROVER_LABELS_ENABLED] = config.marsRoverLabelsEnabled
+            this[Keys.MARS_ROVER_SHOW_LAST_CONTACT_DATE] = config.marsRoverShowLastContactDate
+            this[Keys.MARS_ROVER_SHOW_INACTIVE] = config.marsRoverShowInactive
+            this[Keys.MARS_ROVER_MARKER_SIZE] = config.marsRoverMarkerSize
+            this[Keys.MARS_SHOW_INGENUITY] = config.marsShowIngenuity
+            this[Keys.MARS_ROVER_ONLINE_SYNC_ENABLED] = config.marsRoverOnlineSyncEnabled
+            this[Keys.MARS_ROVER_NETWORK_CONSENT_GRANTED] = config.marsRoverNetworkConsentGranted
+            this[Keys.MARS_STAR_CATALOG_TIER] = config.marsStarCatalogTier.name
+            this[Keys.MARS_MILKY_WAY_ENABLED] = config.marsMilkyWayEnabled
+            this[Keys.MARS_WOW_LAYER_ENABLED] = config.marsWowLayerEnabled
+            this[Keys.MARS_WOW_LABELS_ENABLED] = config.marsWowLabelsEnabled
+            this[Keys.MARS_WOW_LABEL_MODE] = config.marsWowLabelMode.name
+            this[Keys.MARS_WOW_SCALE_MULTIPLIER] = config.marsWowScaleMultiplier
+            this[Keys.MARS_SOLAR_PLANETS_ENABLED] = config.marsSolarPlanetsEnabled
+            this[Keys.MARS_SOLAR_PLANETS_SCALE_MULTIPLIER] = config.marsSolarPlanetsScaleMultiplier
+            this[Keys.MARS_SOLAR_PLANET_LABELS_ENABLED] = config.marsSolarPlanetLabelsEnabled
+            this[Keys.ORBIT_SHOW_ISS] = config.orbitShowIss
+            this[Keys.ORBIT_SHOW_TIANGONG] = config.orbitShowTiangong
+            this[Keys.ORBIT_SPEED_MULTIPLIER] = config.orbitSpeedMultiplier
+            this[Keys.ORBIT_STATION_SIZE_PRESET] = config.orbitStationSizePreset.name
+            this[Keys.ORBIT_LABELS_ENABLED] = config.orbitLabelsEnabled
+            this[Keys.ORBIT_TLE_AUTO_UPDATE_ENABLED] = config.orbitTleAutoUpdateEnabled
+            this[Keys.ORBIT_TLE_NETWORK_CONSENT_GRANTED] = config.orbitTleNetworkConsentGranted
             // Note: isPreviewOverride is runtime-only and deliberately NOT persisted.
         }
 

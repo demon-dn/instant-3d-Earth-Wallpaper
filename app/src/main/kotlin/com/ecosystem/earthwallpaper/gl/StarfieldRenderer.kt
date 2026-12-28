@@ -74,6 +74,7 @@ class StarfieldRenderer(
     private var loadedMilkyWayMipSkip: Int = -1
 
     private val labelAtlas = GlLabelAtlas()
+    private val solarSystemPlanetsLayer = SolarSystemPlanetsLayer(appContext)
     private var cachedDeepSkyObjects: List<DeepSkyObjectDef>? = null
 
     // Pre-allocated matrices (zero per-frame heap allocations at 60 FPS)
@@ -266,9 +267,31 @@ class StarfieldRenderer(
             GLES30.glBindVertexArray(0)
         }
 
-        // Pass 3: Bright planets (+ phased Moon disc in Mode 2 planetarium)
-        if (config.planetsEnabled && starProg != null && planetVaoId != 0 && planetVboId != 0) {
-            drawPlanetsAndPlanetariumMoon(
+        // Pass 3: Solar System planet mini-discs (billboard quads) + Mode 2 phased Moon disc
+        solarSystemPlanetsLayer.draw(
+            frame = frame,
+            skyViewProjMatrix = skyViewProjMatrix,
+            skyModelMatrix = skyModelMatrix,
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
+            horizonFade = horizonFade,
+            quadVaoId = quadVaoId,
+            camUpEqX = camUpEqX,
+            camUpEqY = camUpEqY,
+            camUpEqZ = camUpEqZ,
+            camForwardEqX = camForwardEqX,
+            camForwardEqY = camForwardEqY,
+            camForwardEqZ = camForwardEqZ,
+            glLabelProgram = glLabelProgram,
+        )
+        if (
+            renderSpace == SkyRenderSpace.HORIZONTAL_PLANETARIUM &&
+            config.planetsEnabled &&
+            starProg != null &&
+            planetVaoId != 0 &&
+            planetVboId != 0
+        ) {
+            drawPlanetariumMoon(
                 frame = frame,
                 starProg = starProg,
                 pixelScale = pixelScale,
@@ -325,7 +348,7 @@ class StarfieldRenderer(
         GLES30.glCullFace(GLES30.GL_BACK)
     }
 
-    private fun drawPlanetsAndPlanetariumMoon(
+    private fun drawPlanetariumMoon(
         frame: WallpaperFrameContext,
         starProg: ShaderProgram,
         pixelScale: Float,
@@ -341,108 +364,63 @@ class StarfieldRenderer(
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
 
-        val planets = frame.celestial.planets
-        if (planets.isNotEmpty()) {
-            val count = min(planets.size, MAX_DYNAMIC_BODIES - 1)
-            planetDirectBuffer.clear()
-            for (i in 0 until count) {
-                val p = planets[i]
-                planetDirectBuffer.put(sanitizeFinite(p.eqX))
-                planetDirectBuffer.put(sanitizeFinite(p.eqY))
-                planetDirectBuffer.put(sanitizeFinite(p.eqZ, 1.0f))
-                planetDirectBuffer.put(sanitizeFinite(p.vmag, 1.0f))
-                planetDirectBuffer.put(0.0f)
-                planetDirectBuffer.put(sanitizeFinite(p.r, 1.0f))
-                planetDirectBuffer.put(sanitizeFinite(p.g, 0.95f))
-                planetDirectBuffer.put(sanitizeFinite(p.b, 0.88f))
-            }
-            planetDirectBuffer.flip()
+        // In Mode 2 (HORIZONTAL_PLANETARIUM), render the Moon disc at its real J2000 coords
+        val moon = frame.celestial.moon
+        planetDirectBuffer.clear()
+        planetDirectBuffer.put(sanitizeFinite(moon.eqX))
+        planetDirectBuffer.put(sanitizeFinite(moon.eqY))
+        planetDirectBuffer.put(sanitizeFinite(moon.eqZ, 1.0f))
+        planetDirectBuffer.put(-4.0f)
+        planetDirectBuffer.put(0.0f)
+        planetDirectBuffer.put(0.96f)
+        planetDirectBuffer.put(0.95f)
+        planetDirectBuffer.put(0.92f)
+        planetDirectBuffer.flip()
 
-            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, planetVboId)
-            GLES30.glBufferSubData(
-                GLES30.GL_ARRAY_BUFFER,
-                0,
-                count * PLANET_STRIDE_BYTES,
-                planetDirectBuffer,
-            )
-            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, planetVboId)
+        GLES30.glBufferSubData(
+            GLES30.GL_ARRAY_BUFFER,
+            0,
+            PLANET_STRIDE_BYTES,
+            planetDirectBuffer,
+        )
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
 
-            starProg.use()
-            starProg.setMat4("uSkyViewProjMatrix", skyViewProjMatrix)
-            starProg.setMat4("uSkyModelMatrix", skyModelMatrix)
-            starProg.setFloat("uPixelScale", pixelScale)
-            starProg.setFloat("uTimeSec", sanitizeFinite(frame.elapsedTimeSec))
-            starProg.setFloat("uTwinkleAmount", 0.0f)
-            starProg.setFloat("uPointScaleBoost", PLANET_POINT_SCALE_BOOST)
-            starProg.setFloat("uHorizonFade", horizonFade)
-            starProg.setInt("uBloomEnabled", if (frame.config.starBloomEnabled) 1 else 0)
-            starProg.setInt("uUseExplicitColor", 1)
-            starProg.setInt("uIsMoonDisc", 0)
+        // Compute J2000 Sun direction projected onto screen plane for authentic crescent horn tilt
+        val raSunRad = sanitizeFinite(frame.celestial.gmstRad).toDouble() +
+            Math.toRadians(sanitizeFinite(frame.solar.subsolarLonDeg).toDouble())
+        val decSunRad = Math.toRadians(sanitizeFinite(frame.solar.declinationDeg).toDouble())
+        val cosDecSun = cos(decSunRad)
+        val sunEqX = (cosDecSun * sin(raSunRad)).toFloat()
+        val sunEqY = sin(decSunRad).toFloat()
+        val sunEqZ = (cosDecSun * cos(raSunRad)).toFloat()
 
-            GLES30.glBindVertexArray(planetVaoId)
-            GLES30.glDrawArrays(GLES30.GL_POINTS, 0, count)
-            GLES30.glBindVertexArray(0)
+        val sun2dX = sunEqX * camRightEqX + sunEqY * camRightEqY + sunEqZ * camRightEqZ
+        val sun2dY = sunEqX * camUpEqX + sunEqY * camUpEqY + sunEqZ * camUpEqZ
+        val sun2dLen = sqrt(sun2dX * sun2dX + sun2dY * sun2dY)
+        val (normSun2dX, normSun2dY) = if (sun2dLen > 1e-4f) {
+            (sun2dX / sun2dLen) to (sun2dY / sun2dLen)
+        } else {
+            1.0f to 0.0f
         }
 
-        // In Mode 2 (HORIZONTAL_PLANETARIUM), also render the Moon disc at its real J2000 coords
-        if (renderSpace == SkyRenderSpace.HORIZONTAL_PLANETARIUM) {
-            val moon = frame.celestial.moon
-            planetDirectBuffer.clear()
-            planetDirectBuffer.put(sanitizeFinite(moon.eqX))
-            planetDirectBuffer.put(sanitizeFinite(moon.eqY))
-            planetDirectBuffer.put(sanitizeFinite(moon.eqZ, 1.0f))
-            planetDirectBuffer.put(-4.0f)
-            planetDirectBuffer.put(0.0f)
-            planetDirectBuffer.put(0.96f)
-            planetDirectBuffer.put(0.95f)
-            planetDirectBuffer.put(0.92f)
-            planetDirectBuffer.flip()
+        starProg.use()
+        starProg.setMat4("uSkyViewProjMatrix", skyViewProjMatrix)
+        starProg.setMat4("uSkyModelMatrix", skyModelMatrix)
+        starProg.setFloat("uPixelScale", pixelScale)
+        starProg.setFloat("uHorizonFade", horizonFade)
+        starProg.setInt("uBloomEnabled", if (frame.config.starBloomEnabled) 1 else 0)
+        starProg.setInt("uUseExplicitColor", 1)
+        starProg.setInt("uIsMoonDisc", 1)
+        starProg.setFloat(
+            "uMoonIllumFraction",
+            sanitizeFinite(moon.illuminatedFraction, 0.5f).coerceIn(0.0f, 1.0f),
+        )
+        starProg.setVec2("uMoonSunDir2D", normSun2dX, normSun2dY)
 
-            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, planetVboId)
-            GLES30.glBufferSubData(
-                GLES30.GL_ARRAY_BUFFER,
-                0,
-                PLANET_STRIDE_BYTES,
-                planetDirectBuffer,
-            )
-            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
-
-            // Compute J2000 Sun direction projected onto screen plane for authentic crescent horn tilt
-            val raSunRad = sanitizeFinite(frame.celestial.gmstRad).toDouble() +
-                Math.toRadians(sanitizeFinite(frame.solar.subsolarLonDeg).toDouble())
-            val decSunRad = Math.toRadians(sanitizeFinite(frame.solar.declinationDeg).toDouble())
-            val cosDecSun = cos(decSunRad)
-            val sunEqX = (cosDecSun * sin(raSunRad)).toFloat()
-            val sunEqY = sin(decSunRad).toFloat()
-            val sunEqZ = (cosDecSun * cos(raSunRad)).toFloat()
-
-            val sun2dX = sunEqX * camRightEqX + sunEqY * camRightEqY + sunEqZ * camRightEqZ
-            val sun2dY = sunEqX * camUpEqX + sunEqY * camUpEqY + sunEqZ * camUpEqZ
-            val sun2dLen = sqrt(sun2dX * sun2dX + sun2dY * sun2dY)
-            val (normSun2dX, normSun2dY) = if (sun2dLen > 1e-4f) {
-                (sun2dX / sun2dLen) to (sun2dY / sun2dLen)
-            } else {
-                1.0f to 0.0f
-            }
-
-            starProg.use()
-            starProg.setMat4("uSkyViewProjMatrix", skyViewProjMatrix)
-            starProg.setMat4("uSkyModelMatrix", skyModelMatrix)
-            starProg.setFloat("uPixelScale", pixelScale)
-            starProg.setFloat("uHorizonFade", horizonFade)
-            starProg.setInt("uBloomEnabled", if (frame.config.starBloomEnabled) 1 else 0)
-            starProg.setInt("uUseExplicitColor", 1)
-            starProg.setInt("uIsMoonDisc", 1)
-            starProg.setFloat(
-                "uMoonIllumFraction",
-                sanitizeFinite(moon.illuminatedFraction, 0.5f).coerceIn(0.0f, 1.0f),
-            )
-            starProg.setVec2("uMoonSunDir2D", normSun2dX, normSun2dY)
-
-            GLES30.glBindVertexArray(planetVaoId)
-            GLES30.glDrawArrays(GLES30.GL_POINTS, 0, 1)
-            GLES30.glBindVertexArray(0)
-        }
+        GLES30.glBindVertexArray(planetVaoId)
+        GLES30.glDrawArrays(GLES30.GL_POINTS, 0, 1)
+        GLES30.glBindVertexArray(0)
     }
 
     private fun drawWowDeepSkyObjects(
@@ -890,6 +868,7 @@ class StarfieldRenderer(
         quadVboId = 0
 
         labelAtlas.release(contextLost)
+        solarSystemPlanetsLayer.release(contextLost)
 
         skyDomeMesh?.release(contextLost)
         skyDomeMesh = null
@@ -938,7 +917,6 @@ class StarfieldRenderer(
         private const val MILKY_WAY_INTENSITY_BACKGROUND: Float = 0.62f
 
         private const val STAR_TWINKLE_AMOUNT: Float = 0.11f
-        private const val PLANET_POINT_SCALE_BOOST: Float = 1.45f
 
         const val WOW_PARALLAX_DEPTH_MULTIPLIER: Float = 1.35f
         private const val TIMED_PULSE_CYCLE_SEC: Float = 8.0f

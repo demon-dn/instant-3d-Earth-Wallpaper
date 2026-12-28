@@ -10,3 +10,6 @@
 -keep @com.google.android.gms.common.annotation.KeepName class * {
     public <init>(...);
 }
+
+# Android 16 (API 36) WallpaperDescription is absent from framework.jar on API 33-35
+-dontwarn android.app.wallpaper.WallpaperDescription

@@ -12,7 +12,7 @@ import kotlin.math.sqrt
 
 /**
  * Pure JVM analytical lunar (Jean Meeus Ch. 47) and Keplerian planetary ephemerides in J2000
- * equatorial unit coordinates.
+ * equatorial unit coordinates for both geocentric (Earth) and areocentric (Mars) views.
  *
  * Results are cached in 30-second buckets so 60 FPS wallpaper rendering incurs zero per-frame
  * trigonometric work or heap allocations.
@@ -22,15 +22,23 @@ class LunarAndPlanetaryCalculator {
     private var cachedBucket: Long = Long.MIN_VALUE
     private var cachedMoon: MoonRenderState? = null
     private var cachedPlanets: List<PlanetRenderItem> = emptyList()
+    private var cachedAreocentricPlanets: List<PlanetRenderItem> = emptyList()
 
     fun evaluateMoon(epochMillis: Long): MoonRenderState {
         ensureBucket(epochMillis)
         return cachedMoon ?: computeMoonState(epochMillis)
     }
 
+    /** Returns the 7 geocentric planets (all Solar System planets except Earth). */
     fun evaluatePlanets(epochMillis: Long): List<PlanetRenderItem> {
         ensureBucket(epochMillis)
         return cachedPlanets
+    }
+
+    /** Returns the 7 areocentric planets (all Solar System planets except Mars, including Earth). */
+    fun evaluateAreocentricPlanets(epochMillis: Long): List<PlanetRenderItem> {
+        ensureBucket(epochMillis)
+        return cachedAreocentricPlanets
     }
 
     private fun ensureBucket(epochMillis: Long) {
@@ -39,6 +47,7 @@ class LunarAndPlanetaryCalculator {
             val bucketMidEpoch = bucket * CACHE_BUCKET_MILLIS + CACHE_BUCKET_HALF_MILLIS
             cachedMoon = computeMoonState(bucketMidEpoch)
             cachedPlanets = computePlanetStates(bucketMidEpoch)
+            cachedAreocentricPlanets = computeAreocentricPlanetStates(bucketMidEpoch)
             cachedBucket = bucket
         }
     }
@@ -119,12 +128,16 @@ class LunarAndPlanetaryCalculator {
             val omegaDotDeg: Double,
             val v0: Double,
             val phaseCoeff: Double,
+            val equatorialRadiusKm: Double,
             val r: Float,
             val g: Float,
             val b: Float,
+            val defaultNameRu: String,
+            val defaultNameEn: String,
+            val hasRings: Boolean = false,
         )
 
-        // JPL Standish (1992) J2000 ecliptic Keplerian elements (1800-2050 AD)
+        // JPL Standish (1992) J2000 ecliptic Keplerian elements (1800-2050 AD) for all 8 planets
         private val EARTH_ELEMENTS = KeplerElements(
             id = "earth",
             a0 = 1.00000261,
@@ -139,14 +152,64 @@ class LunarAndPlanetaryCalculator {
             wBarDotDeg = 0.32327364,
             omega0Deg = 0.0,
             omegaDotDeg = 0.0,
-            v0 = 0.0,
-            phaseCoeff = 0.0,
-            r = 0.4f,
-            g = 0.6f,
-            b = 1.0f,
+            v0 = -3.99,
+            phaseCoeff = 0.010,
+            equatorialRadiusKm = 6_378.137,
+            r = 0.420f,
+            g = 0.706f,
+            b = 1.000f,
+            defaultNameRu = "Земля",
+            defaultNameEn = "Earth",
         )
 
-        private val PLANET_ELEMENTS = listOf(
+        private val MARS_ELEMENTS = KeplerElements(
+            id = "mars",
+            a0 = 1.52371034,
+            aDot = 0.00001847,
+            e0 = 0.09339410,
+            eDot = 0.00007882,
+            i0Deg = 1.84969142,
+            iDotDeg = -0.00813131,
+            l0Deg = -4.55343205,
+            lDotDeg = 19140.30268499,
+            wBar0Deg = -23.94362959,
+            wBarDotDeg = 0.44441088,
+            omega0Deg = 49.55953891,
+            omegaDotDeg = -0.29257343,
+            v0 = -1.52,
+            phaseCoeff = 0.016,
+            equatorialRadiusKm = 3_396.2,
+            r = 0.910f,
+            g = 0.490f,
+            b = 0.337f,
+            defaultNameRu = "Марс",
+            defaultNameEn = "Mars",
+        )
+
+        private val ALL_PLANET_ELEMENTS = listOf(
+            KeplerElements(
+                id = "mercury",
+                a0 = 0.38709927,
+                aDot = 0.00000037,
+                e0 = 0.20563593,
+                eDot = 0.00001906,
+                i0Deg = 7.00497902,
+                iDotDeg = -0.00594749,
+                l0Deg = 252.25032350,
+                lDotDeg = 149472.67411175,
+                wBar0Deg = 77.45779628,
+                wBarDotDeg = 0.16047689,
+                omega0Deg = 48.33076593,
+                omegaDotDeg = -0.12534081,
+                v0 = -0.36,
+                phaseCoeff = 0.038,
+                equatorialRadiusKm = 2_439.7,
+                r = 0.722f,
+                g = 0.710f,
+                b = 0.690f,
+                defaultNameRu = "Меркурий",
+                defaultNameEn = "Mercury",
+            ),
             KeplerElements(
                 id = "venus",
                 a0 = 0.72333566,
@@ -163,30 +226,15 @@ class LunarAndPlanetaryCalculator {
                 omegaDotDeg = -0.27769418,
                 v0 = -4.40,
                 phaseCoeff = 0.013,
-                r = 1.00f,
-                g = 0.96f,
-                b = 0.86f,
+                equatorialRadiusKm = 6_051.8,
+                r = 1.000f,
+                g = 0.953f,
+                b = 0.820f,
+                defaultNameRu = "Венера",
+                defaultNameEn = "Venus",
             ),
-            KeplerElements(
-                id = "mars",
-                a0 = 1.52371034,
-                aDot = 0.00001847,
-                e0 = 0.09339410,
-                eDot = 0.00007882,
-                i0Deg = 1.84969142,
-                iDotDeg = -0.00813131,
-                l0Deg = -4.55343205,
-                lDotDeg = 19140.30268499,
-                wBar0Deg = -23.94362959,
-                wBarDotDeg = 0.44441088,
-                omega0Deg = 49.55953891,
-                omegaDotDeg = -0.29257343,
-                v0 = -1.52,
-                phaseCoeff = 0.016,
-                r = 1.00f,
-                g = 0.62f,
-                b = 0.44f,
-            ),
+            EARTH_ELEMENTS,
+            MARS_ELEMENTS,
             KeplerElements(
                 id = "jupiter",
                 a0 = 5.20288700,
@@ -203,9 +251,12 @@ class LunarAndPlanetaryCalculator {
                 omegaDotDeg = 0.20469106,
                 v0 = -9.40,
                 phaseCoeff = 0.005,
-                r = 0.98f,
-                g = 0.91f,
-                b = 0.78f,
+                equatorialRadiusKm = 71_492.0,
+                r = 0.949f,
+                g = 0.875f,
+                b = 0.745f,
+                defaultNameRu = "Юпитер",
+                defaultNameEn = "Jupiter",
             ),
             KeplerElements(
                 id = "saturn",
@@ -223,9 +274,59 @@ class LunarAndPlanetaryCalculator {
                 omegaDotDeg = -0.28867794,
                 v0 = -8.88,
                 phaseCoeff = 0.032,
-                r = 0.95f,
-                g = 0.87f,
-                b = 0.68f,
+                equatorialRadiusKm = 60_268.0,
+                r = 0.929f,
+                g = 0.835f,
+                b = 0.620f,
+                defaultNameRu = "Сатурн",
+                defaultNameEn = "Saturn",
+                hasRings = true,
+            ),
+            KeplerElements(
+                id = "uranus",
+                a0 = 19.18916464,
+                aDot = -0.00196176,
+                e0 = 0.04725744,
+                eDot = -0.00004397,
+                i0Deg = 0.77263783,
+                iDotDeg = -0.00242939,
+                l0Deg = 313.23810451,
+                lDotDeg = 428.48202785,
+                wBar0Deg = 170.95427630,
+                wBarDotDeg = 0.40805281,
+                omega0Deg = 74.01692503,
+                omegaDotDeg = 0.04240589,
+                v0 = -7.19,
+                phaseCoeff = 0.001,
+                equatorialRadiusKm = 25_559.0,
+                r = 0.608f,
+                g = 0.890f,
+                b = 0.910f,
+                defaultNameRu = "Уран",
+                defaultNameEn = "Uranus",
+            ),
+            KeplerElements(
+                id = "neptune",
+                a0 = 30.06992276,
+                aDot = 0.00026291,
+                e0 = 0.00859048,
+                eDot = 0.00005105,
+                i0Deg = 1.77004347,
+                iDotDeg = 0.00035372,
+                l0Deg = -55.12002969,
+                lDotDeg = 218.45945325,
+                wBar0Deg = 44.96476227,
+                wBarDotDeg = -0.32241464,
+                omega0Deg = 131.78422574,
+                omegaDotDeg = -0.00508664,
+                v0 = -6.87,
+                phaseCoeff = 0.001,
+                equatorialRadiusKm = 24_764.0,
+                r = 0.420f,
+                g = 0.612f,
+                b = 1.000f,
+                defaultNameRu = "Нептун",
+                defaultNameEn = "Neptune",
             ),
         )
 
@@ -345,24 +446,33 @@ class LunarAndPlanetaryCalculator {
             )
         }
 
-        fun computePlanetStates(epochMillis: Long): List<PlanetRenderItem> {
+        fun computePlanetStates(epochMillis: Long): List<PlanetRenderItem> =
+            computeRelativePlanetStates(epochMillis, EARTH_ELEMENTS)
+
+        fun computeAreocentricPlanetStates(epochMillis: Long): List<PlanetRenderItem> =
+            computeRelativePlanetStates(epochMillis, MARS_ELEMENTS)
+
+        private fun computeRelativePlanetStates(
+            epochMillis: Long,
+            observer: KeplerElements,
+        ): List<PlanetRenderItem> {
             val t = SiderealTimeCalculator.julianCenturiesFromJ2000(epochMillis)
-            val earthPos = heliocentricEclipticJ2000(EARTH_ELEMENTS, t)
-            val rSun = sqrt(earthPos[0] * earthPos[0] + earthPos[1] * earthPos[1] + earthPos[2] * earthPos[2])
+            val obsPos = heliocentricEclipticJ2000(observer, t)
+            val rSun = sqrt(obsPos[0] * obsPos[0] + obsPos[1] * obsPos[1] + obsPos[2] * obsPos[2])
 
             val cosE = cos(J2000_OBLIQUITY_RAD)
             val sinE = sin(J2000_OBLIQUITY_RAD)
 
-            return PLANET_ELEMENTS.map { planet ->
+            return ALL_PLANET_ELEMENTS.filter { it.id != observer.id }.map { planet ->
                 val pPos = heliocentricEclipticJ2000(planet, t)
                 val rHelio = sqrt(pPos[0] * pPos[0] + pPos[1] * pPos[1] + pPos[2] * pPos[2])
 
-                val dx = pPos[0] - earthPos[0]
-                val dy = pPos[1] - earthPos[1]
-                val dz = pPos[2] - earthPos[2]
+                val dx = pPos[0] - obsPos[0]
+                val dy = pPos[1] - obsPos[1]
+                val dz = pPos[2] - obsPos[2]
                 val delta = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-9)
 
-                // Rotate geocentric ecliptic J2000 (dx, dy, dz) -> equatorial J2000 (eqX, eqY, eqZ)
+                // Rotate ecliptic J2000 (dx, dy, dz) -> equatorial J2000 (eqX, eqY, eqZ)
                 val rawEqZ = dx
                 val rawEqX = dy * cosE - dz * sinE
                 val rawEqY = dy * sinE + dz * cosE
@@ -372,6 +482,7 @@ class LunarAndPlanetaryCalculator {
                     .coerceIn(-1.0, 1.0)
                 val phaseDeg = Math.toDegrees(acos(cosPhase))
                 val vmag = (planet.v0 + 5.0 * log10(rHelio * delta) + planet.phaseCoeff * phaseDeg).toFloat()
+                val angularDiameterRad = (2.0 * atan2(planet.equatorialRadiusKm, delta * AU_KM)).toFloat()
 
                 PlanetRenderItem(
                     id = planet.id,
@@ -382,6 +493,10 @@ class LunarAndPlanetaryCalculator {
                     r = planet.r,
                     g = planet.g,
                     b = planet.b,
+                    angularDiameterRad = angularDiameterRad,
+                    defaultNameRu = planet.defaultNameRu,
+                    defaultNameEn = planet.defaultNameEn,
+                    hasRings = planet.hasRings,
                 )
             }
         }

@@ -8,6 +8,7 @@
     <string name="preview_badge_mode_earth">1. Earth · OLED #000</string>
     <string name="preview_badge_mode_sky">2. Starry Sky</string>
     <string name="preview_badge_mode_earth_moon">3. Earth + Moon + Stars</string>
+    <string name="preview_badge_mode_mars">4. Mars · OLED #000</string>
     <string name="preview_badge_coords">%1$s %2$s</string>
     <string name="preview_badge_coords_auto">%1$s %2$s · TZ</string>
     <string name="preview_badge_caps">Preview 1K · 30 FPS</string>
@@ -27,9 +28,11 @@
     <string name="mode_earth_title">Earth</string>
     <string name="mode_sky_title">Starry sky</string>
     <string name="mode_earth_moon_title">Earth + Moon</string>
+    <string name="mode_mars_title">Mars</string>
     <string name="mode_earth_desc">3D Earth alone in pure OLED #000000 deep space</string>
     <string name="mode_sky_desc">Real planetarium (GMST/LMST), Milky Way, planets, and Wow-layer</string>
     <string name="mode_earth_moon_desc">3D Earth and 3D Moon with real astronomical phase and stars</string>
+    <string name="mode_mars_desc">3D Mars (Viking MDIM 2.1 + MOLA), Phobos and Deimos, rovers, and Martian sky</string>
 
     <!-- Section: Observer Coordinates (Latitude + Longitude) -->
     <string name="section_observer_title">Observer coordinates</string>
@@ -131,15 +134,17 @@
 
     <!-- Section: Battery & Samsung One UI 8.0 -->
     <string name="section_battery_oneui_title">Battery &amp; Samsung One UI 8.0</string>
+    <string name="section_battery_generic_title">Battery &amp; Android 13+</string>
     <string name="warning_60fps_4k">Higher battery usage: 60 FPS + 4K taxes the GPU more than the default preset.</string>
     <string name="tip_battery_saver">Battery Saver: 30 FPS + 2K (~11 MB VRAM) with pure OLED #000000 space maximizes battery life.</string>
     <string name="info_background_aod" formatted="false">Background &amp; AOD: 0% CPU — Choreographer rendering and sensors stop completely when hidden or in AOD.</string>
     <string name="info_lock_screen_oneui">One UI 8.0 Lock Screen: lock screen support depends on One UI / Good Lock policies; when restricted, the wallpaper runs normally on Home Screen.</string>
-    <string name="action_nasa_licenses">Licenses &amp; data sources (NASA, BSC5, HYG)</string>
+    <string name="info_lock_screen_generic">Android 13+ Lock Screen: support depends on your launcher/OEM (Pixel, Xiaomi HyperOS/MIUI, ColorOS, etc.). If the system blocks live wallpapers on the lock screen, disable Wallpaper Carousel or Lock Screen Magazine in device settings.</string>
+    <string name="action_nasa_licenses">Licenses &amp; data sources (NASA, USGS, BSC5, HYG)</string>
 
     <!-- Dialog: Licenses -->
     <string name="dialog_licenses_title">Licenses &amp; data sources</string>
-    <string name="dialog_licenses_body">Earth textures (Blue Marble Next Generation, Black Marble City Lights, elevation map), Milky Way panorama (NASA SVS Deep Star Maps 2020), and Moon map (NASA LRO CGI Moon Kit) are derived from open NASA datasets (Public Domain).\n\nYale Bright Star Catalog v5 (BSC5) is in the Public Domain.\n\nExtended HYG Star Database (David Nash / Astronexus) is licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).\n\nNo NASA logos or trademarks are used. Built with Kotlin, OpenGL ES 3.0, Jetpack Compose Material 3, and AndroidX DataStore.</string>
+    <string name="dialog_licenses_body">Earth textures (Blue Marble Next Generation, Black Marble City Lights, elevation map), Milky Way panorama (NASA SVS Deep Star Maps 2020), and Moon map (NASA LRO CGI Moon Kit) are derived from open NASA datasets (Public Domain).\n\nMars textures are derived from open NASA/USGS Viking MDIM 2.1 (color albedo) and MOLA MEGDR (elevation and normals). Martian solar time calculations follow the NASA GISS Mars24 algorithm.\n\nActive rover positions (Curiosity, Perseverance) can optionally sync from the public NASA/JPL MMGIS HTTPS feed. Historical coordinates for the Zhurong rover (Tianwen-1, CNSA) come from public mission reports.\n\nYale Bright Star Catalog v5 (BSC5) is in the Public Domain.\n\nExtended HYG Star Database (David Nash / Astronexus) is licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).\n\nNo NASA logos or trademarks are used. Built with Kotlin, OpenGL ES 3.0, Jetpack Compose Material 3, and AndroidX DataStore.</string>
     <string name="dialog_close">Close</string>
 
     <!-- Revision 0002: Stage 5 settings redesign -->
@@ -224,4 +229,135 @@
     <string name="summary_stars_on">Stars active</string>
     <string name="summary_stars_off">Stars off</string>
     <string name="hint_stars_earth_mode">In Earth mode the background is pure OLED black with no stars. Stars and planets are enabled in Starry sky and Earth + Moon modes.</string>
+
+    <!-- Revision 1000: Stage 6 Mars Mode UI (isolated) -->
+    <string name="summary_mars_scale">Mars %1$d%%</string>
+    <string name="summary_mars_moons_on">Moons</string>
+    <string name="summary_mars_rovers_on">Rovers</string>
+    <string name="summary_mars_stars_on">Sky</string>
+
+    <string name="section_mars_overview_title">Mars: scale, position and spin</string>
+    <string name="label_mars_scale">Mars size</string>
+    <string name="mars_scale_value">%1$d%%</string>
+    <string name="mars_scale_caption_default" formatted="false">85% — recommended default scale</string>
+    <string name="mars_scale_caption_manual">Set manually</string>
+    <string name="label_mars_position">Position on screen</string>
+    <string name="label_mars_sync_mode">Mars time mode</string>
+    <string name="mars_sync_mode_utc">Real-time UTC / MTC</string>
+    <string name="label_mars_camera_anchor">Camera anchor</string>
+    <string name="mars_camera_anchor_subsolar">Subsolar side</string>
+    <string name="mars_camera_anchor_terminator">Terminator view</string>
+    <string name="label_mars_longitude">Mars camera longitude</string>
+    <string name="action_mars_reset_longitude">Auto (by time)</string>
+    <string name="label_mars_decorative_tilt_spin">Spin Mars by tilting phone</string>
+    <string name="desc_mars_decorative_tilt_spin">Tilting left or right smoothly accelerates and reverses Mars rotation</string>
+    <string name="label_mars_decorative_speed">Spin speed / tilt response</string>
+
+    <string name="section_mars_olympus_moons_title">Mars: Olympus Mons and moons</string>
+    <string name="label_mars_olympus_highlight">Highlight Olympus Mons</string>
+    <string name="desc_mars_olympus_highlight">Emphasizes the largest volcano in the Solar System in relief and lighting</string>
+    <string name="label_mars_moons_enabled">Show moons (Phobos and Deimos)</string>
+    <string name="desc_mars_moons_enabled">Real-time ephemerides of Phobos and Deimos around Mars</string>
+    <string name="label_mars_moons_scale">Moon size magnification</string>
+    <string name="mars_moons_scale_value">%1$.1f×</string>
+    <string name="label_mars_orbit_lines">Orbit lines</string>
+    <string name="desc_mars_orbit_lines">Subtle orbital paths for Phobos and Deimos</string>
+    <string name="label_mars_moon_labels">Moon labels</string>
+    <string name="desc_mars_moon_labels">GL labels for Phobos and Deimos</string>
+
+    <string name="section_mars_rovers_title">Surface rovers</string>
+    <string name="label_mars_rovers_enabled">Show rovers</string>
+    <string name="desc_mars_rovers_enabled">Landing site markers and current positions of Mars missions</string>
+    <string name="label_mars_rover_filter">Show missions</string>
+    <string name="mars_rover_filter_all">All</string>
+    <string name="mars_rover_filter_active">Active only</string>
+    <string name="label_mars_rover_labels">Rover labels on focus</string>
+    <string name="desc_mars_rover_labels">Display mission name when rotated toward the viewer</string>
+    <string name="label_mars_rover_last_contact">Show last contact date</string>
+    <string name="desc_mars_rover_last_contact">Shown on the second label line in dd.MM.yyyy format</string>
+    <string name="label_mars_rover_marker_size">Rover marker size</string>
+    <string name="mars_rover_marker_size_value">%1$.1f×</string>
+    <string name="label_mars_show_ingenuity">Show Ingenuity helicopter</string>
+    <string name="desc_mars_show_ingenuity">Display the NASA Ingenuity helicopter marker (retired)</string>
+    <string name="label_mars_rover_online_sync">Sync active rovers online</string>
+    <string name="desc_mars_rover_online_sync">Updates Curiosity and Perseverance positions once a day while visible</string>
+    <string name="rover_sync_status_title">Rover sync status</string>
+    <string name="rover_sync_status_disabled">Offline mode — using built-in coordinates</string>
+    <string name="rover_sync_status_syncing">Syncing coordinates…</string>
+    <string name="rover_sync_status_cached">Cache updated: %1$s</string>
+    <string name="rover_sync_status_fallback">Offline — built-in coordinates (%1$s)</string>
+    <string name="rover_sync_transparency">HTTPS request at most once per day only while visible to https://mars.nasa.gov/mmgis-maps/...</string>
+    <string name="action_rover_refresh_now">Refresh now</string>
+    <string name="action_rover_revoke_network">Revoke network access</string>
+
+    <string name="dialog_rover_consent_title">Allow online rover sync?</string>
+    <string name="dialog_rover_consent_why_title">How sync works</string>
+    <string name="dialog_rover_consent_why_body">Requests run at most once a day and only while the wallpaper is visible on screen. Only Curiosity and Perseverance active positions are fetched. No location or device data is sent.</string>
+    <string name="dialog_rover_consent_where_title">Where it connects</string>
+    <string name="dialog_rover_consent_host_mmgis">https://mars.nasa.gov/mmgis-maps/... — public NASA/JPL MMGIS HTTPS feed</string>
+    <string name="dialog_rover_consent_allow">Allow and enable</string>
+    <string name="dialog_rover_consent_decline">Stay offline</string>
+
+    <string name="section_mars_sky_planets_title">Mars: starfield and Solar System planets</string>
+    <string name="hint_mars_sky_occlusion">When the Mars disk fills the screen, background stars and planets are automatically skipped to save battery.</string>
+    <string name="label_mars_star_catalog">Mars star catalog</string>
+    <string name="desc_mars_catalog_preview_cap">Top preview always uses fast BSC5; full HYG runs on the home/lock screen.</string>
+    <string name="label_mars_milky_way">Milky Way</string>
+    <string name="desc_mars_milky_way">NASA SVS equatorial panorama (KTX1/ETC2) behind Mars</string>
+    <string name="label_mars_wow_layer">Galaxy Wow-layer</string>
+    <string name="desc_mars_wow_layer">Deep-sky galaxies and nebulae (M31, M42, M45, etc.)</string>
+    <string name="label_mars_wow_labels">GL labels (RU/EN)</string>
+    <string name="desc_mars_wow_labels">Deep-sky object labels for Mars mode</string>
+    <string name="label_mars_wow_label_mode">Label visibility</string>
+    <string name="label_mars_wow_scale">Wow-layer magnification</string>
+    <string name="label_mars_solar_planets">Show planets in background</string>
+    <string name="desc_mars_solar_planets">Solar System planets, including Earth as a pale blue dot from Mars</string>
+    <string name="label_mars_solar_planets_scale">Planet magnification</string>
+    <string name="mars_solar_planets_scale_value">%1$.1f×</string>
+    <string name="label_mars_solar_planet_labels">Planet labels</string>
+    <string name="desc_mars_solar_planet_labels">GL labels for visible Solar System planets</string>
+
+    <!-- Revision 2000 — Earth orbit: ISS & Tiangong -->
+    <string name="section_orbit_title">Earth Orbit · Space Stations</string>
+    <string name="label_orbit_show_iss">Show ISS</string>
+    <string name="desc_orbit_show_iss">International Space Station on its real orbit from TLE</string>
+    <string name="label_orbit_show_tiangong">Show Tiangong (CSS)</string>
+    <string name="desc_orbit_show_tiangong">Chinese Space Station on its real orbit from TLE</string>
+    <string name="label_orbit_speed">Orbital motion speed</string>
+    <string name="orbit_speed_value">%1$.1f×</string>
+    <string name="orbit_speed_realtime_value">1× (real-time UTC)</string>
+    <string name="warn_orbit_speed_unrealistic">At speeds &gt;1× satellite positions are not strictly real (Earth and stars do not speed up)</string>
+    <string name="label_orbit_station_size">Station size</string>
+    <string name="orbit_size_small">Small</string>
+    <string name="orbit_size_medium">Medium</string>
+    <string name="orbit_size_large">Large</string>
+    <string name="label_orbit_labels">Station labels</string>
+    <string name="desc_orbit_labels">Show \"ISS\" and \"Tiangong\" when a station is near the camera focus</string>
+    <string name="label_orbit_tle_online">Update TLE online</string>
+    <string name="desc_orbit_tle_online">Download fresh orbital elements from Celestrak (off by default — the bundled file is used)</string>
+    <string name="orbit_tle_status_updated">TLE updated: %1$s</string>
+    <string name="orbit_tle_status_cached_hint">Running from local cache (interval ≤ 12 h)</string>
+    <string name="orbit_tle_status_bundled_offline">Offline mode — using bundled TLE (%1$s)</string>
+    <string name="orbit_tle_status_network_fallback">No network — using bundled TLE (%1$s)</string>
+    <string name="orbit_tle_status_stale_warning">Warning: TLE data is older than 7 days — update for an accurate orbit</string>
+    <string name="orbit_tle_status_syncing">Downloading Celestrak orbital elements…</string>
+    <string name="orbit_tle_status_unavailable">TLE data unavailable — stations hidden</string>
+    <string name="action_orbit_tle_refresh_now">Update TLE now</string>
+    <string name="action_orbit_tle_revoke_consent">Revoke network access for TLE</string>
+    <string name="orbit_station_label_iss">ISS (Zarya)</string>
+    <string name="orbit_station_label_tiangong">Tiangong (CSS)</string>
+    <string name="dialog_orbit_consent_title">Allow online TLE updates?</string>
+    <string name="dialog_orbit_consent_why_title">How updating works</string>
+    <string name="dialog_orbit_consent_why_body">The request uses HTTPS at most once every 12 hours and only while the wallpaper is visible. Only public orbital elements of two stations (ISS and Tiangong) are downloaded; no personal data is sent. Without permission the bundled TLE file is used.</string>
+    <string name="dialog_orbit_consent_where_title">Where the connection goes</string>
+    <string name="dialog_orbit_consent_host_celestrak">https://celestrak.org — public GP/TLE orbit catalog (NORAD 25544 ISS, 48274 Tiangong), HTTPS at most once every 12 h and only while the wallpaper is visible</string>
+    <string name="dialog_orbit_consent_allow">Allow and enable</string>
+    <string name="dialog_orbit_consent_decline">Stay offline</string>
+    <string name="dialog_licenses_orbit_title">Orbital stations</string>
+    <string name="dialog_licenses_orbit_body">ISS and Tiangong orbital elements (TLE) are public data from the CelesTrak catalog (Dr. T.S. Kelso), which the app can optionally download over HTTPS only with explicit user consent; a bundled TLE snapshot works offline. Station positions are computed with the SGP4 model (Vallado, Crawford, Hujsak, Kelso, \"Revisiting Spacetrack Report #3\"). The low-poly 3D station models are authored by the app developer and use no NASA or CMSA assets.</string>
+
+    <!-- Author attribution & version -->
+    <string name="app_author_credit">Created by demondn.ru</string>
+    <string name="app_author_github_label">GitHub: github.com/demon-dn</string>
+    <string name="app_version_format">Version %1$s</string>
 </resources>

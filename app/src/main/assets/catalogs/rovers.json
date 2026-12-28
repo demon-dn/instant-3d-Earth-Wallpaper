@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "updatedAtIso": "2026-12-27",
+  "rovers": [
+    {
+      "id": "pathfinder",
+      "nameRu": "Pathfinder (Sojourner)",
+      "nameEn": "Pathfinder (Sojourner)",
+      "lat": 19.13,
+      "lon": 326.78,
+      "status": "inactive",
+      "lastContactDate": "1997-09-27",
+      "agency": "NASA",
+      "missionName": "Mars Pathfinder",
+      "kind": "rover"
+    },
+    {
+      "id": "spirit",
+      "nameRu": "Spirit",
+      "nameEn": "Spirit",
+      "lat": -14.57,
+      "lon": 175.47,
+      "status": "inactive",
+      "lastContactDate": "2010-03-22",
+      "agency": "NASA",
+      "missionName": "MER-A",
+      "kind": "rover"
+    },
+    {
+      "id": "opportunity",
+      "nameRu": "Opportunity",
+      "nameEn": "Opportunity",
+      "lat": -1.95,
+      "lon": 354.47,
+      "status": "inactive",
+      "lastContactDate": "2018-06-10",
+      "agency": "NASA",
+      "missionName": "MER-B",
+      "kind": "rover"
+    },
+    {
+      "id": "curiosity",
+      "nameRu": "Curiosity",
+      "nameEn": "Curiosity",
+      "lat": -4.71,
+      "lon": 137.44,
+      "status": "active",
+      "lastContactDate": "2026-12-27",
+      "agency": "NASA",
+      "missionName": "Mars Science Laboratory",
+      "kind": "rover"
+    },
+    {
+      "id": "perseverance",
+      "nameRu": "Perseverance",
+      "nameEn": "Perseverance",
+      "lat": 18.44,
+      "lon": 77.45,
+      "status": "active",
+      "lastContactDate": "2026-12-27",
+      "agency": "NASA",
+      "missionName": "Mars 2020",
+      "kind": "rover"
+    },
+    {
+      "id": "zhurong",
+      "nameRu": "Чжужун (Zhurong)",
+      "nameEn": "Zhurong",
+      "lat": 25.07,
+      "lon": 109.93,
+      "status": "inactive",
+      "lastContactDate": "2022-05-20",
+      "agency": "CNSA",
+      "missionName": "Tianwen-1",
+      "kind": "rover"
+    },
+    {
+      "id": "ingenuity",
+      "nameRu": "Ingenuity (вертолёт)",
+      "nameEn": "Ingenuity",
+      "lat": 18.50,
+      "lon": 77.32,
+      "status": "inactive",
+      "lastContactDate": "2024-01-25",
+      "agency": "NASA",
+      "missionName": "Mars Helicopter",
+      "kind": "helicopter"
+    }
+  ]
+}

@@ -28,6 +28,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ecosystem.earthwallpaper.R
 import com.ecosystem.earthwallpaper.astronomy.OneShotLocationResolver
 import com.ecosystem.earthwallpaper.clouds.CloudSyncCoordinator
+import com.ecosystem.earthwallpaper.rovers.RoverSyncCoordinator
+import com.ecosystem.earthwallpaper.satellites.TleRepository
 import com.ecosystem.earthwallpaper.settings.DataStoreSettingsRepository
 import com.ecosystem.earthwallpaper.ui.theme.EarthWallpaperTheme
 import com.ecosystem.earthwallpaper.wallpaper.EarthWallpaperService
@@ -37,9 +39,11 @@ class SettingsActivity : ComponentActivity() {
 
     private val settingsRepository by lazy { DataStoreSettingsRepository(applicationContext) }
     private val cloudCoordinator by lazy { CloudSyncCoordinator.getInstance(applicationContext) }
+    private val roverCoordinator by lazy { RoverSyncCoordinator.getInstance(applicationContext) }
+    private val tleRepository by lazy { TleRepository.getInstance(applicationContext) }
 
     private val viewModel: SettingsViewModel by viewModels {
-        SettingsViewModel.Factory(settingsRepository, cloudCoordinator)
+        SettingsViewModel.Factory(settingsRepository, cloudCoordinator, roverCoordinator, tleRepository)
     }
 
     private var locationUiState: LocationUiState by mutableStateOf(LocationUiState.Idle)
@@ -69,16 +73,23 @@ class SettingsActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
 
-        // Keep the shared coordinator aware of persisted config even when no wallpaper engine runs.
+        // Keep shared coordinators aware of persisted config even when no wallpaper engine runs.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                settingsRepository.configFlow.collect { cloudCoordinator.onConfigUpdated(it.sanitized()) }
+                settingsRepository.configFlow.collect {
+                    val sanitized = it.sanitized()
+                    cloudCoordinator.onConfigUpdated(sanitized)
+                    roverCoordinator.onConfigUpdated(sanitized)
+                    tleRepository.onConfigUpdated(sanitized)
+                }
             }
         }
 
         setContent {
             val config by viewModel.config.collectAsStateWithLifecycle()
             val proCloudStatus by viewModel.proCloudStatus.collectAsStateWithLifecycle()
+            val roverSyncStatus by viewModel.roverSyncStatus.collectAsStateWithLifecycle()
+            val tleSyncStatus by viewModel.tleSyncStatus.collectAsStateWithLifecycle()
 
             EarthWallpaperTheme(
                 darkTheme = isSystemInDarkTheme(),
@@ -132,6 +143,51 @@ class SettingsActivity : ComponentActivity() {
                     onMoonEnabledChange = viewModel::setMoonEnabled,
                     onDynamicColorChange = viewModel::setDynamicColorEnabled,
                     onResetAllToDefaults = viewModel::resetAllToDefaults,
+                    roverSyncStatus = roverSyncStatus,
+                    onMarsScaleChange = viewModel::setMarsScalePercent,
+                    onMarsPositionPresetChange = viewModel::setMarsPositionPreset,
+                    onMarsOffsetXChange = viewModel::setMarsOffsetX,
+                    onMarsOffsetYChange = viewModel::setMarsOffsetY,
+                    onMarsSyncModeChange = viewModel::setMarsSyncMode,
+                    onMarsCameraAnchorChange = viewModel::setMarsCameraAnchor,
+                    onMarsCustomLongitudeChange = viewModel::setMarsCustomLongitude,
+                    onResetMarsCustomLongitude = viewModel::resetMarsCustomLongitude,
+                    onMarsDecorativeSpeedChange = viewModel::setMarsDecorativeSpeed,
+                    onMarsDecorativeTiltSpinChange = viewModel::setMarsDecorativeTiltSpinEnabled,
+                    onMarsOlympusHighlightChange = viewModel::setMarsOlympusHighlightEnabled,
+                    onMarsMoonsEnabledChange = viewModel::setMarsMoonsEnabled,
+                    onMarsMoonsScaleChange = viewModel::setMarsMoonsScaleMultiplier,
+                    onMarsOrbitLinesChange = viewModel::setMarsOrbitLinesEnabled,
+                    onMarsMoonLabelsChange = viewModel::setMarsMoonLabelsEnabled,
+                    onMarsRoversEnabledChange = viewModel::setMarsRoversEnabled,
+                    onMarsRoverShowInactiveChange = viewModel::setMarsRoverShowInactive,
+                    onMarsRoverLabelsChange = viewModel::setMarsRoverLabelsEnabled,
+                    onMarsRoverShowLastContactChange = viewModel::setMarsRoverShowLastContactDate,
+                    onMarsRoverMarkerSizeChange = viewModel::setMarsRoverMarkerSize,
+                    onMarsShowIngenuityChange = viewModel::setMarsShowIngenuity,
+                    onMarsRoverOnlineSyncChange = viewModel::setMarsRoverOnlineSyncEnabled,
+                    onGrantMarsRoverConsent = viewModel::grantMarsRoverNetworkConsentAndEnable,
+                    onRevokeMarsRoverConsent = viewModel::revokeMarsRoverNetworkConsent,
+                    onRefreshMarsRovers = viewModel::refreshMarsRoversNow,
+                    onMarsStarCatalogTierChange = viewModel::setMarsStarCatalogTier,
+                    onMarsMilkyWayChange = viewModel::setMarsMilkyWayEnabled,
+                    onMarsWowLayerChange = viewModel::setMarsWowLayerEnabled,
+                    onMarsWowLabelsChange = viewModel::setMarsWowLabelsEnabled,
+                    onMarsWowLabelModeChange = viewModel::setMarsWowLabelMode,
+                    onMarsWowScaleChange = viewModel::setMarsWowScaleMultiplier,
+                    onMarsSolarPlanetsChange = viewModel::setMarsSolarPlanetsEnabled,
+                    onMarsSolarPlanetsScaleChange = viewModel::setMarsSolarPlanetsScaleMultiplier,
+                    onMarsSolarPlanetLabelsChange = viewModel::setMarsSolarPlanetLabelsEnabled,
+                    tleSyncStatus = tleSyncStatus,
+                    onOrbitShowIssChange = viewModel::setOrbitShowIss,
+                    onOrbitShowTiangongChange = viewModel::setOrbitShowTiangong,
+                    onOrbitSpeedChange = viewModel::setOrbitSpeedMultiplier,
+                    onOrbitStationSizeChange = viewModel::setOrbitStationSizePreset,
+                    onOrbitLabelsChange = viewModel::setOrbitLabelsEnabled,
+                    onOrbitTleAutoUpdateChange = viewModel::setOrbitTleAutoUpdateEnabled,
+                    onRefreshOrbitTleNow = viewModel::refreshOrbitTleNow,
+                    onGrantOrbitTleConsent = viewModel::grantOrbitTleNetworkConsentAndEnable,
+                    onRevokeOrbitTleConsent = viewModel::revokeOrbitTleNetworkConsent,
                     previewSlot = { previewConfig ->
                         LivePreviewSurface(config = previewConfig)
                     },

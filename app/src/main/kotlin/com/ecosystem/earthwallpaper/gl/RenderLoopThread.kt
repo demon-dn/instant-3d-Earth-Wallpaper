@@ -17,6 +17,10 @@ import com.ecosystem.earthwallpaper.model.GlTextureBundle
 import com.ecosystem.earthwallpaper.model.SolarState
 import com.ecosystem.earthwallpaper.model.StarCatalogProvider
 import com.ecosystem.earthwallpaper.model.WallpaperFrameContext
+import com.ecosystem.earthwallpaper.rovers.NoOpRoverStateSource
+import com.ecosystem.earthwallpaper.rovers.RoverStateSource
+import com.ecosystem.earthwallpaper.satellites.NoOpOrbitalTleSource
+import com.ecosystem.earthwallpaper.satellites.OrbitalTleSource
 import com.ecosystem.earthwallpaper.settings.WallpaperConfig
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -35,7 +39,7 @@ class RenderLoopThread(
     ) -> WallpaperFrameContext,
 ) {
     /**
-     * Revision 2612 convenience constructor wiring [SceneRendererDispatcher] across all 3 modes.
+     * Convenience constructor wiring [SceneRendererDispatcher] across all 4 modes.
      */
     constructor(
         context: Context,
@@ -45,6 +49,8 @@ class RenderLoopThread(
         loadSingleKtxTexture: (Context, String, Int, Int) -> Int,
         starCatalogProvider: StarCatalogProvider = EmptyStarCatalogProvider,
         cloudStateSource: CloudStateSource = NoOpCloudStateSource,
+        roverStateSource: RoverStateSource = NoOpRoverStateSource,
+        orbitalTleSource: OrbitalTleSource = NoOpOrbitalTleSource,
         frameContextProvider: (
             dtSec: Float,
             config: WallpaperConfig,
@@ -63,6 +69,8 @@ class RenderLoopThread(
                 starCatalogProvider = starCatalogProvider,
                 cloudStateSource = cloudStateSource,
                 cloudLayerSuiteFactory = DefaultCloudLayerSuiteFactory,
+                roverStateSource = roverStateSource,
+                orbitalTleSource = orbitalTleSource,
             )
         },
         frameContextProvider = frameContextProvider,

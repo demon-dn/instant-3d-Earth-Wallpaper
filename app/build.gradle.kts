@@ -47,12 +47,12 @@ android {
         applicationId = "com.ecosystem.earthwallpaper"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "1.0.0"
     }
 
     androidResources {
-        noCompress += listOf("ktx", "bin")
+        noCompress += listOf("ktx", "bin", "json", "glb", "tle")
     }
 
     buildFeatures {

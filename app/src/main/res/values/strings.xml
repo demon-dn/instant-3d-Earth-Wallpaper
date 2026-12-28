@@ -8,6 +8,7 @@
     <string name="preview_badge_mode_earth">1. Земля · OLED #000</string>
     <string name="preview_badge_mode_sky">2. Звёздное небо</string>
     <string name="preview_badge_mode_earth_moon">3. Земля + Луна + Звёзды</string>
+    <string name="preview_badge_mode_mars">4. Марс · OLED #000</string>
     <string name="preview_badge_coords">%1$s %2$s</string>
     <string name="preview_badge_coords_auto">%1$s %2$s · TZ</string>
     <string name="preview_badge_caps">Preview 1K · 30 FPS</string>
@@ -27,9 +28,11 @@
     <string name="mode_earth_title">Земля</string>
     <string name="mode_sky_title">Звёздное небо</string>
     <string name="mode_earth_moon_title">Земля + Луна</string>
+    <string name="mode_mars_title">Марс</string>
     <string name="mode_earth_desc">Только 3D-планета в абсолютно чёрном космосе OLED #000000</string>
     <string name="mode_sky_desc">Реальный планетарий (GMST/LMST), Млечный Путь, планеты и «Вау-слой»</string>
     <string name="mode_earth_moon_desc">3D-Земля и 3D-Луна с реальной астрономической фазой на фоне созвездий</string>
+    <string name="mode_mars_desc">3D-Марс (Viking MDIM 2.1 + MOLA), Фобос и Деймос, марсоходы и небо Марса</string>
 
     <!-- Section: Observer Coordinates (Latitude + Longitude) -->
     <string name="section_observer_title">Координаты наблюдателя</string>
@@ -131,15 +134,17 @@
 
     <!-- Section: Battery & Samsung One UI 8.0 -->
     <string name="section_battery_oneui_title">Расход батареи и Samsung One UI 8.0</string>
+    <string name="section_battery_generic_title">Расход батареи и Android 13+</string>
     <string name="warning_60fps_4k">Повышенный расход батареи: режим 60 FPS + 4K нагружает GPU сильнее стандартного пресета.</string>
     <string name="tip_battery_saver">Battery Saver: для максимальной автономности рекомендуется 30 FPS + 2K (~11 МБ VRAM) и чистый OLED фон #000000.</string>
     <string name="info_background_aod" formatted="false">Фон и AOD: 0% CPU — рендер Choreographer и датчики полностью останавливаются, когда экран скрыт или активен AOD.</string>
     <string name="info_lock_screen_oneui">Экран блокировки One UI 8.0: работа на Lock Screen зависит от политик One UI / Good Lock; при ограничениях обои корректно работают на Home Screen.</string>
-    <string name="action_nasa_licenses">Лицензии и источники данных (NASA, BSC5, HYG)</string>
+    <string name="info_lock_screen_generic">Экран блокировки Android 13+: поддержка зависит от оболочки (Pixel, Xiaomi HyperOS/MIUI, ColorOS и др.). Если система не позволяет применить живые обои на экран блокировки, отключите «Карусель обоев» или журнал экрана блокировки в настройках устройства.</string>
+    <string name="action_nasa_licenses">Лицензии и источники данных (NASA, USGS, BSC5, HYG)</string>
 
     <!-- Dialog: Licenses -->
     <string name="dialog_licenses_title">Лицензии и источники данных</string>
-    <string name="dialog_licenses_body">Текстуры Земли (Blue Marble Next Generation, Black Marble City Lights, карта рельефа), Млечного Пути (NASA SVS Deep Star Maps 2020) и Луны (NASA LRO CGI Moon Kit) подготовлены по открытым материалам NASA (Public Domain).\n\nЗвёздный каталог Yale Bright Star Catalog v5 (BSC5) — Public Domain.\n\nРасширенный звёздный каталог HYG Star Database (David Nash / Astronexus) распространяется по лицензии Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).\n\nЛоготипы и товарные знаки NASA не используются. Приложение написано на Kotlin, OpenGL ES 3.0, Jetpack Compose Material 3 и AndroidX DataStore.</string>
+    <string name="dialog_licenses_body">Текстуры Земли (Blue Marble Next Generation, Black Marble City Lights, карта рельефа), Млечного Пути (NASA SVS Deep Star Maps 2020) и Луны (NASA LRO CGI Moon Kit) подготовлены по открытым материалам NASA (Public Domain).\n\nТекстуры Марса основаны на открытых данных NASA/USGS Viking MDIM 2.1 (цветное альбедо) и MOLA MEGDR (карта высот и нормалей). Астрономический расчёт марсианского солнечного времени опирается на алгоритм NASA GISS Mars24.\n\nПозиции активных марсоходов (Curiosity, Perseverance) могут опционально обновляться по публичным HTTPS-данным NASA/JPL MMGIS. Исторические координаты китайского марсохода Zhurong (Tianwen-1, CNSA) приведены по открытым публикациям.\n\nЗвёздный каталог Yale Bright Star Catalog v5 (BSC5) — Public Domain.\n\nРасширенный звёздный каталог HYG Star Database (David Nash / Astronexus) распространяется по лицензии Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).\n\nЛоготипы и товарные знаки NASA не используются. Приложение написано на Kotlin, OpenGL ES 3.0, Jetpack Compose Material 3 и AndroidX DataStore.</string>
     <string name="dialog_close">Закрыть</string>
 
     <!-- Revision 0002: Stage 5 settings redesign -->
@@ -224,4 +229,135 @@
     <string name="summary_stars_on">Звёзды активны</string>
     <string name="summary_stars_off">Звёзды выкл</string>
     <string name="hint_stars_earth_mode">В режиме «Земля» фон — чистый OLED-чёрный без звёзд. Звёзды и планеты включаются в режимах «Звёздное небо» и «Земля + Луна».</string>
+
+    <!-- Revision 1000: Stage 6 Mars Mode UI (isolated) -->
+    <string name="summary_mars_scale">Марс %1$d%%</string>
+    <string name="summary_mars_moons_on">Спутники</string>
+    <string name="summary_mars_rovers_on">Роверы</string>
+    <string name="summary_mars_stars_on">Небо</string>
+
+    <string name="section_mars_overview_title">Марс: масштаб, позиция и вращение</string>
+    <string name="label_mars_scale">Размер Марса</string>
+    <string name="mars_scale_value">%1$d%%</string>
+    <string name="mars_scale_caption_default" formatted="false">85% — оптимальный масштаб по умолчанию</string>
+    <string name="mars_scale_caption_manual">Задано вручную</string>
+    <string name="label_mars_position">Позиция на экране</string>
+    <string name="label_mars_sync_mode">Режим времени Марса</string>
+    <string name="mars_sync_mode_utc">Реальное UTC / MTC</string>
+    <string name="label_mars_camera_anchor">Ракурс камеры</string>
+    <string name="mars_camera_anchor_subsolar">Солнечная сторона</string>
+    <string name="mars_camera_anchor_terminator">Вид на терминатор</string>
+    <string name="label_mars_longitude">Долгота камеры Марса</string>
+    <string name="action_mars_reset_longitude">Авто (по времени)</string>
+    <string name="label_mars_decorative_tilt_spin">Вращать Марс наклоном телефона</string>
+    <string name="desc_mars_decorative_tilt_spin">Наклон влево/вправо плавно ускоряет и меняет направление вращения Марса</string>
+    <string name="label_mars_decorative_speed">Скорость / отклик наклона</string>
+
+    <string name="section_mars_olympus_moons_title">Марс: Олимп и спутники Фобос / Деймос</string>
+    <string name="label_mars_olympus_highlight">Акцент на вулкан Олимп</string>
+    <string name="desc_mars_olympus_highlight">Выделяет крупнейший вулкан Солнечной системы в рельефе и освещении</string>
+    <string name="label_mars_moons_enabled">Показать спутники (Фобос и Деймос)</string>
+    <string name="desc_mars_moons_enabled">Реальные эфемериды Фобоса и Деймоса вокруг Марса</string>
+    <string name="label_mars_moons_scale">Гипертрофия спутников</string>
+    <string name="mars_moons_scale_value">%1$.1f×</string>
+    <string name="label_mars_orbit_lines">Орбитальные линии</string>
+    <string name="desc_mars_orbit_lines">Тонкие контуры орбит Фобоса и Деймоса</string>
+    <string name="label_mars_moon_labels">Подписи спутников</string>
+    <string name="desc_mars_moon_labels">GL-подписи Фобоса и Деймоса</string>
+
+    <string name="section_mars_rovers_title">Марсоходы на поверхности</string>
+    <string name="label_mars_rovers_enabled">Показать марсоходы</string>
+    <string name="desc_mars_rovers_enabled">Маркеры посадочных площадок и текущих позиций миссий на Марсе</string>
+    <string name="label_mars_rover_filter">Показывать миссии</string>
+    <string name="mars_rover_filter_all">Все</string>
+    <string name="mars_rover_filter_active">Только активные</string>
+    <string name="label_mars_rover_labels">Подписи марсоходов при фокусе</string>
+    <string name="desc_mars_rover_labels">Отображать имя миссии при повороте к соответствующей стороне планеты</string>
+    <string name="label_mars_rover_last_contact">Показывать дату последней связи</string>
+    <string name="desc_mars_rover_last_contact">Выводится второй строкой подписи в формате дд.мм.гггг</string>
+    <string name="label_mars_rover_marker_size">Размер маркеров роверов</string>
+    <string name="mars_rover_marker_size_value">%1$.1f×</string>
+    <string name="label_mars_show_ingenuity">Показывать вертолёт Ingenuity</string>
+    <string name="desc_mars_show_ingenuity">Отображать маркер миссии вертолёта NASA Ingenuity (завершена)</string>
+    <string name="label_mars_rover_online_sync">Обновлять активные роверы онлайн</string>
+    <string name="desc_mars_rover_online_sync">Раз в сутки при видимых обоях обновляет координаты Curiosity и Perseverance</string>
+    <string name="rover_sync_status_title">Статус синхронизации роверов</string>
+    <string name="rover_sync_status_disabled">Офлайн-режим — используются встроенные координаты</string>
+    <string name="rover_sync_status_syncing">Обновление координат…</string>
+    <string name="rover_sync_status_cached">Кэш обновлён: %1$s</string>
+    <string name="rover_sync_status_fallback">Нет сети — встроенные координаты (%1$s)</string>
+    <string name="rover_sync_transparency">HTTPS-запрос не чаще 1 раза в сутки только при видимых обоях к https://mars.nasa.gov/mmgis-maps/...</string>
+    <string name="action_rover_refresh_now">Обновить сейчас</string>
+    <string name="action_rover_revoke_network">Отозвать доступ в сеть</string>
+
+    <string name="dialog_rover_consent_title">Разрешить обновление роверов онлайн?</string>
+    <string name="dialog_rover_consent_why_title">Как работает обновление</string>
+    <string name="dialog_rover_consent_why_body">Запрос выполняется не чаще 1 раза в сутки и только пока обои видимы на экране. Обновляются только позиции активных марсоходов Curiosity и Perseverance. Геолокация и данные устройства не передаются.</string>
+    <string name="dialog_rover_consent_where_title">Куда происходит подключение</string>
+    <string name="dialog_rover_consent_host_mmgis">https://mars.nasa.gov/mmgis-maps/... — публичный HTTPS-фид миссий NASA/JPL MMGIS</string>
+    <string name="dialog_rover_consent_allow">Разрешить и включить</string>
+    <string name="dialog_rover_consent_decline">Оставить офлайн</string>
+
+    <string name="section_mars_sky_planets_title">Марс: звёздный фон и планеты Солнечной системы</string>
+    <string name="hint_mars_sky_occlusion">При полном перекрытии экрана диском Марса звёздный фон и планеты автоматически не рендерятся для экономии заряда.</string>
+    <string name="label_mars_star_catalog">Каталог звёзд Марса</string>
+    <string name="desc_mars_catalog_preview_cap">В верхнем превью всегда используется быстрый BSC5; полный HYG активен на рабочем столе.</string>
+    <string name="label_mars_milky_way">Млечный Путь</string>
+    <string name="desc_mars_milky_way">Экваториальная панорама NASA SVS (KTX1/ETC2) на фоне Марса</string>
+    <string name="label_mars_wow_layer">Вау-слой галактик</string>
+    <string name="desc_mars_wow_layer">Галактики и туманности глубокого космоса (M31, M42, M45 и др.)</string>
+    <string name="label_mars_wow_labels">GL-подписи (RU/EN)</string>
+    <string name="desc_mars_wow_labels">Подписи объектов глубокого космоса для режима Марс</string>
+    <string name="label_mars_wow_label_mode">Показ подписей</string>
+    <string name="label_mars_wow_scale">Увеличение объектов «Вау-слоя»</string>
+    <string name="label_mars_solar_planets">Показать планеты на фоне</string>
+    <string name="desc_mars_solar_planets">Планеты Солнечной системы, включая голубой диск Земли на небе Марса</string>
+    <string name="label_mars_solar_planets_scale">Гипертрофия планет</string>
+    <string name="mars_solar_planets_scale_value">%1$.1f×</string>
+    <string name="label_mars_solar_planet_labels">Подписи планет</string>
+    <string name="desc_mars_solar_planet_labels">GL-подписи видимых планет Солнечной системы</string>
+
+    <!-- Revision 2000 — Earth orbit: ISS & Tiangong -->
+    <string name="section_orbit_title">Орбита Земли · Станции</string>
+    <string name="label_orbit_show_iss">Показать МКС (ISS)</string>
+    <string name="desc_orbit_show_iss">Международная космическая станция на реальной орбите по TLE</string>
+    <string name="label_orbit_show_tiangong">Показать «Тяньгун» (CSS)</string>
+    <string name="desc_orbit_show_tiangong">Китайская космическая станция на реальной орбите по TLE</string>
+    <string name="label_orbit_speed">Скорость орбитального движения</string>
+    <string name="orbit_speed_value">%1$.1f×</string>
+    <string name="orbit_speed_realtime_value">1× (реал. UTC)</string>
+    <string name="warn_orbit_speed_unrealistic">При скорости &gt;1× положение спутников не строго реальное (Земля и звёзды не ускоряются)</string>
+    <string name="label_orbit_station_size">Размер станций</string>
+    <string name="orbit_size_small">Малый</string>
+    <string name="orbit_size_medium">Средний</string>
+    <string name="orbit_size_large">Большой</string>
+    <string name="label_orbit_labels">Подписи станций</string>
+    <string name="desc_orbit_labels">Показывать «МКС» и «Тяньгун», когда станция в фокусе камеры</string>
+    <string name="label_orbit_tle_online">Обновлять TLE онлайн</string>
+    <string name="desc_orbit_tle_online">Загружать свежие орбитальные элементы с Celestrak (по умолчанию выключено — используется встроенный файл)</string>
+    <string name="orbit_tle_status_updated">TLE обновлено: %1$s</string>
+    <string name="orbit_tle_status_cached_hint">Работает из локального кэша (интервал ≤ 12 ч)</string>
+    <string name="orbit_tle_status_bundled_offline">Офлайн-режим — используется встроенный TLE (%1$s)</string>
+    <string name="orbit_tle_status_network_fallback">Нет сети — используется встроенный TLE (%1$s)</string>
+    <string name="orbit_tle_status_stale_warning">Внимание: данные TLE старше 7 дней — обновите для точной орбиты</string>
+    <string name="orbit_tle_status_syncing">Загрузка орбитальных элементов Celestrak…</string>
+    <string name="orbit_tle_status_unavailable">Данные TLE недоступны — спутники скрыты</string>
+    <string name="action_orbit_tle_refresh_now">Обновить TLE сейчас</string>
+    <string name="action_orbit_tle_revoke_consent">Отозвать доступ к сети для TLE</string>
+    <string name="orbit_station_label_iss">МКС · ISS</string>
+    <string name="orbit_station_label_tiangong">Тяньгун · CSS</string>
+    <string name="dialog_orbit_consent_title">Разрешить обновление TLE онлайн?</string>
+    <string name="dialog_orbit_consent_why_title">Как работает обновление</string>
+    <string name="dialog_orbit_consent_why_body">Запрос выполняется по HTTPS не чаще 1 раза в 12 часов и только пока обои видимы на экране. Загружаются только публичные орбитальные элементы двух станций (МКС и Тяньгун); личные данные не передаются. Без разрешения используется встроенный файл TLE.</string>
+    <string name="dialog_orbit_consent_where_title">Куда происходит подключение</string>
+    <string name="dialog_orbit_consent_host_celestrak">https://celestrak.org — публичный каталог орбит GP/TLE (NORAD 25544 МКС, 48274 Тяньгун), HTTPS не чаще 1 раза в 12 ч только при видимых обоях</string>
+    <string name="dialog_orbit_consent_allow">Разрешить и включить</string>
+    <string name="dialog_orbit_consent_decline">Оставить офлайн</string>
+    <string name="dialog_licenses_orbit_title">Орбитальные станции</string>
+    <string name="dialog_licenses_orbit_body">Орбитальные элементы МКС и «Тяньгун» (TLE) — публичные данные каталога CelesTrak (Dr. T.S. Kelso), которые приложение может опционально загружать по HTTPS при явном согласии пользователя; встроенный снимок TLE работает офлайн. Положение станций рассчитывается моделью SGP4 (Vallado, Crawford, Hujsak, Kelso, «Revisiting Spacetrack Report #3»). Низкополигональные 3D-модели станций созданы автором приложения и не используют материалы NASA или CMSA.</string>
+
+    <!-- Author attribution & version -->
+    <string name="app_author_credit">Создано demondn.ru</string>
+    <string name="app_author_github_label">GitHub: github.com/demon-dn</string>
+    <string name="app_version_format">Версия %1$s</string>
 </resources>
