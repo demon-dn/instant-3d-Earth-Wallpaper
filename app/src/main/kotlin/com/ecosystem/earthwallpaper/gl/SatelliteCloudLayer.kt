@@ -7,6 +7,7 @@ import com.ecosystem.earthwallpaper.clouds.CloudLuminanceFrame
 import com.ecosystem.earthwallpaper.clouds.CloudStateSource
 import com.ecosystem.earthwallpaper.clouds.CloudTexturePairSnapshot
 import com.ecosystem.earthwallpaper.model.WallpaperFrameContext
+import com.ecosystem.earthwallpaper.settings.WallpaperConfig
 
 /**
  * Rev 0002 "Pro" clouds: real satellite rasters as two `GL_R8` textures cross-faded on the cloud
@@ -32,12 +33,33 @@ class SatelliteCloudLayer(
     private var prevGenerationId: Long = NO_GENERATION
     private var currGenerationId: Long = NO_GENERATION
     private var crossfadeAlpha: Float = 1.0f
+    private var lastElapsedSec: Float = Float.NaN
+    private var flowPhase: Double = 0.0
+    private var lightningFeed: LightningGpuFeed = LightningGpuFeed.EMPTY
 
     override fun prepareShadowBinding(frame: WallpaperFrameContext): CloudEarthShadowBinding {
         val snapshot = cloudStateSource.latestSnapshot()
         syncTextures(snapshot)
         if (currTexId == 0) {
+            lastElapsedSec = Float.NaN
             return fallback.prepareShadowBinding(frame)
+        }
+
+        val now = frame.elapsedTimeSec
+        val dt = if (now.isFinite() && lastElapsedSec.isFinite()) {
+            (now - lastElapsedSec).coerceIn(0f, MAX_FRAME_DT_SEC)
+        } else {
+            0f
+        }
+        lastElapsedSec = if (now.isFinite()) now else Float.NaN
+
+        val effectiveDynamics = frame.config.cloudDynamicsEnabled && !frame.isBatterySaver
+        val effectiveStormClouds = frame.config.cloudStormCloudsEnabled
+        if (effectiveDynamics) {
+            val rawSpeed = frame.config.cloudSpeedMultiplier
+            val speed = (if (rawSpeed.isFinite()) rawSpeed else WallpaperConfig.DEFAULT_CLOUD_SPEED)
+                .coerceIn(WallpaperConfig.MIN_CLOUD_SPEED, WallpaperConfig.MAX_CLOUD_SPEED)
+            flowPhase = (flowPhase + dt * speed / FLOW_CYCLE_SEC) % 1.0
         }
 
         crossfadeAlpha = computeCrossfadeAlpha(snapshot)
@@ -48,7 +70,15 @@ class SatelliteCloudLayer(
             texCurrUnit = CURR_TEXTURE_UNIT,
             crossfadeAlpha = crossfadeAlpha,
             coverage = cloudCoverageOf(frame.config),
+            dynamicsEnabled = effectiveDynamics,
+            stormsEnabled = effectiveStormClouds,
+            flowPhase = flowPhase.toFloat(),
         )
+    }
+
+    override fun setLightningFeed(feed: LightningGpuFeed) {
+        lightningFeed = feed
+        fallback.setLightningFeed(feed)
     }
 
     override fun drawCloudShell(
@@ -92,6 +122,25 @@ class SatelliteCloudLayer(
         )
         prog.setVec3("uSunDir", sunX, sunY, sunZ)
         prog.setVec3("uCameraPos", camX, camY, camZ)
+        val effectiveDynamics = frame.config.cloudDynamicsEnabled && !frame.isBatterySaver
+        val effectiveStormClouds = frame.config.cloudStormCloudsEnabled
+        prog.setInt(EarthCloudUniforms.U_CLOUD_DYNAMICS_ENABLED, if (effectiveDynamics) 1 else 0)
+        prog.setInt(EarthCloudUniforms.U_CLOUD_STORMS_ENABLED, if (effectiveStormClouds) 1 else 0)
+        prog.setFloat(EarthCloudUniforms.U_CLOUD_FLOW_PHASE, flowPhase.toFloat())
+        val lightningCount = lightningFeed.count.coerceIn(0, lightningFeed.maxLights)
+        prog.setInt(EarthCloudUniforms.U_LIGHTNING_COUNT, lightningCount)
+        if (lightningCount > 0) {
+            prog.setVec4Array(
+                EarthCloudUniforms.U_LIGHTNING_POS_RADIUS,
+                lightningCount,
+                lightningFeed.posRadiusVec4,
+            )
+            prog.setVec4Array(
+                EarthCloudUniforms.U_LIGHTNING_INTENSITY,
+                lightningCount,
+                lightningFeed.intensityVec4,
+            )
+        }
         mesh.draw()
     }
 
@@ -105,6 +154,9 @@ class SatelliteCloudLayer(
         prevGenerationId = NO_GENERATION
         currGenerationId = NO_GENERATION
         crossfadeAlpha = 1.0f
+        lastElapsedSec = Float.NaN
+        flowPhase = 0.0
+        lightningFeed = LightningGpuFeed.EMPTY
 
         program?.release(contextLost)
         program = null
@@ -204,6 +256,8 @@ class SatelliteCloudLayer(
         const val CURR_TEXTURE_UNIT = 5
         const val DEFAULT_UNPACK_ALIGNMENT = 4
         const val NO_GENERATION = Long.MIN_VALUE
+        const val MAX_FRAME_DT_SEC = 0.1f
+        const val FLOW_CYCLE_SEC = 26.0
     }
 }
 

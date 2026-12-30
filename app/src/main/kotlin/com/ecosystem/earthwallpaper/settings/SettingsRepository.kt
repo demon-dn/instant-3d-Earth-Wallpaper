@@ -130,10 +130,28 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
         val ORBIT_LABELS_ENABLED = booleanPreferencesKey("orbit_labels_enabled")
         val ORBIT_TLE_AUTO_UPDATE_ENABLED = booleanPreferencesKey("orbit_tle_auto_update_enabled")
         val ORBIT_TLE_NETWORK_CONSENT_GRANTED = booleanPreferencesKey("orbit_tle_network_consent_granted")
+
+        // Revision 2912 / 29121
+        val CLOUD_DYNAMICS_ENABLED = booleanPreferencesKey("cloud_dynamics_enabled")
+        val LEGACY_CLOUD_STORMS_LIGHTNING_ENABLED = booleanPreferencesKey("cloud_storms_lightning_enabled")
+        val CLOUD_STORM_CLOUDS_ENABLED = booleanPreferencesKey("cloud_storm_clouds_enabled")
+        val CLOUD_LIGHTNING_ENABLED = booleanPreferencesKey("cloud_lightning_enabled")
+        val LEGACY_CLOUD_LIGHTNING_FREQUENCY_PERCENT = intPreferencesKey("cloud_lightning_frequency_percent")
+        val LEGACY_CLOUD_LIGHTNING_AMOUNT_PERCENT = intPreferencesKey("cloud_lightning_amount_percent")
+        val EARTH_MOON_SCALE_PERCENT = intPreferencesKey("earth_moon_scale_percent")
+
+        // Revision 2912-2 — discrete natural lightning settings
+        val CLOUD_LIGHTNING_INTENSITY_PRESET = stringPreferencesKey("cloud_lightning_intensity_preset")
+        val CLOUD_LIGHTNING_SIZE_PRESET = stringPreferencesKey("cloud_lightning_size_preset")
+        val CLOUD_LIGHTNING_BRANCHING_ENABLED = booleanPreferencesKey("cloud_lightning_branching_enabled")
+        val CLOUD_LIGHTNING_CLOUD_GLOW_ENABLED = booleanPreferencesKey("cloud_lightning_cloud_glow_enabled")
+        val CLOUD_LIGHTNING_FALLBACK_RANDOM_ENABLED = booleanPreferencesKey("cloud_lightning_fallback_random_enabled")
     }
 
     @Suppress("DEPRECATION")
     companion object {
+        private const val LEGACY_DEFAULT_LIGHTNING_FREQ_PERCENT: Int = 40
+        private const val LEGACY_DEFAULT_LIGHTNING_AMOUNT_PERCENT: Int = 35
         internal fun Preferences.toWallpaperConfig(): WallpaperConfig {
             val defaults = WallpaperConfig()
             val legacyCloudQuality = this[Keys.CLOUD_QUALITY]
@@ -143,6 +161,43 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
                 ?: if (legacyCloudQuality == CloudQuality.OFF.name) CloudMode.OFF else CloudMode.BASIC_PROCEDURAL
             val cloudShadowsEnabled = this[Keys.CLOUD_SHADOWS_ENABLED]
                 ?: (legacyCloudQuality != CloudQuality.SIMPLE.name)
+            val earthScalePercent = this[Keys.EARTH_SCALE_PERCENT] ?: defaults.earthScalePercent
+            val earthCloudAutoScaleEnabled = this[Keys.EARTH_CLOUD_AUTO_SCALE_ENABLED]
+                ?: defaults.earthCloudAutoScaleEnabled
+            // Rev 2912 migration: v1.0.0 users effectively saw 120 % in Earth+Moon (cloud auto-scale).
+            val hasLegacyEarthScale =
+                this[Keys.EARTH_SCALE_PERCENT] != null || this[Keys.EARTH_CLOUD_AUTO_SCALE_ENABLED] != null
+            val earthMoonScalePercent = this[Keys.EARTH_MOON_SCALE_PERCENT] ?: if (hasLegacyEarthScale) {
+                if (cloudMode != CloudMode.OFF && earthCloudAutoScaleEnabled) {
+                    WallpaperConfig.CLOUD_AUTO_SCALE_PERCENT
+                } else {
+                    earthScalePercent
+                }
+            } else {
+                defaults.earthMoonScalePercent
+            }
+            // Rev 2912 -> 29121 migration: split legacy single toggle into storm clouds + night lightning.
+            val legacyStormsLightning = this[Keys.LEGACY_CLOUD_STORMS_LIGHTNING_ENABLED] ?: false
+            val cloudStormCloudsEnabled = this[Keys.CLOUD_STORM_CLOUDS_ENABLED] ?: legacyStormsLightning
+            val cloudLightningEnabled = this[Keys.CLOUD_LIGHTNING_ENABLED] ?: legacyStormsLightning
+            // Rev 29121 -> 2912-2 migration: map legacy frequency/amount percent sliders to intensity preset.
+            val legacyLightningFreq = this[Keys.LEGACY_CLOUD_LIGHTNING_FREQUENCY_PERCENT]
+            val legacyLightningAmount = this[Keys.LEGACY_CLOUD_LIGHTNING_AMOUNT_PERCENT]
+            val cloudLightningIntensityPreset = this[Keys.CLOUD_LIGHTNING_INTENSITY_PRESET]
+                ?.let { enumOrDefault(it, defaults.cloudLightningIntensityPreset) }
+                ?: if (legacyLightningFreq != null || legacyLightningAmount != null) {
+                    val avg = (
+                        (legacyLightningFreq ?: LEGACY_DEFAULT_LIGHTNING_FREQ_PERCENT) +
+                            (legacyLightningAmount ?: LEGACY_DEFAULT_LIGHTNING_AMOUNT_PERCENT)
+                        ) / 2
+                    when {
+                        avg < 30 -> LightningIntensityPreset.LOW
+                        avg <= 65 -> LightningIntensityPreset.MEDIUM
+                        else -> LightningIntensityPreset.HIGH
+                    }
+                } else {
+                    defaults.cloudLightningIntensityPreset
+                }
             return WallpaperConfig(
                 syncMode = enumOrDefault(this[Keys.SYNC_MODE], defaults.syncMode),
                 cameraAnchor = enumOrDefault(this[Keys.CAMERA_ANCHOR], defaults.cameraAnchor),
@@ -192,9 +247,8 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
                 proCloudSource = enumOrDefault(this[Keys.PRO_CLOUD_SOURCE], defaults.proCloudSource),
                 proCloudNetworkConsentGranted = this[Keys.PRO_CLOUD_NETWORK_CONSENT_GRANTED]
                     ?: defaults.proCloudNetworkConsentGranted,
-                earthScalePercent = this[Keys.EARTH_SCALE_PERCENT] ?: defaults.earthScalePercent,
-                earthCloudAutoScaleEnabled = this[Keys.EARTH_CLOUD_AUTO_SCALE_ENABLED]
-                    ?: defaults.earthCloudAutoScaleEnabled,
+                earthScalePercent = earthScalePercent,
+                earthCloudAutoScaleEnabled = earthCloudAutoScaleEnabled,
                 earthOffsetX = this[Keys.EARTH_OFFSET_X] ?: defaults.earthOffsetX,
                 earthOffsetY = this[Keys.EARTH_OFFSET_Y] ?: defaults.earthOffsetY,
                 moonEnabled = this[Keys.MOON_ENABLED] ?: defaults.moonEnabled,
@@ -262,6 +316,21 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
                     ?: defaults.orbitTleAutoUpdateEnabled,
                 orbitTleNetworkConsentGranted = this[Keys.ORBIT_TLE_NETWORK_CONSENT_GRANTED]
                     ?: defaults.orbitTleNetworkConsentGranted,
+                cloudDynamicsEnabled = this[Keys.CLOUD_DYNAMICS_ENABLED] ?: defaults.cloudDynamicsEnabled,
+                cloudStormCloudsEnabled = cloudStormCloudsEnabled,
+                cloudLightningEnabled = cloudLightningEnabled,
+                earthMoonScalePercent = earthMoonScalePercent,
+                cloudLightningIntensityPreset = cloudLightningIntensityPreset,
+                cloudLightningSizePreset = enumOrDefault(
+                    this[Keys.CLOUD_LIGHTNING_SIZE_PRESET],
+                    defaults.cloudLightningSizePreset,
+                ),
+                cloudLightningBranchingEnabled = this[Keys.CLOUD_LIGHTNING_BRANCHING_ENABLED]
+                    ?: defaults.cloudLightningBranchingEnabled,
+                cloudLightningCloudGlowEnabled = this[Keys.CLOUD_LIGHTNING_CLOUD_GLOW_ENABLED]
+                    ?: defaults.cloudLightningCloudGlowEnabled,
+                cloudLightningFallbackRandomEnabled = this[Keys.CLOUD_LIGHTNING_FALLBACK_RANDOM_ENABLED]
+                    ?: defaults.cloudLightningFallbackRandomEnabled,
             ).sanitized()
         }
 
@@ -349,6 +418,18 @@ class DataStoreSettingsRepository(context: Context) : WallpaperSettingsSource {
             this[Keys.ORBIT_LABELS_ENABLED] = config.orbitLabelsEnabled
             this[Keys.ORBIT_TLE_AUTO_UPDATE_ENABLED] = config.orbitTleAutoUpdateEnabled
             this[Keys.ORBIT_TLE_NETWORK_CONSENT_GRANTED] = config.orbitTleNetworkConsentGranted
+            this[Keys.CLOUD_DYNAMICS_ENABLED] = config.cloudDynamicsEnabled
+            this[Keys.CLOUD_STORM_CLOUDS_ENABLED] = config.cloudStormCloudsEnabled
+            this[Keys.CLOUD_LIGHTNING_ENABLED] = config.cloudLightningEnabled
+            this[Keys.CLOUD_LIGHTNING_INTENSITY_PRESET] = config.cloudLightningIntensityPreset.name
+            this[Keys.CLOUD_LIGHTNING_SIZE_PRESET] = config.cloudLightningSizePreset.name
+            this[Keys.CLOUD_LIGHTNING_BRANCHING_ENABLED] = config.cloudLightningBranchingEnabled
+            this[Keys.CLOUD_LIGHTNING_CLOUD_GLOW_ENABLED] = config.cloudLightningCloudGlowEnabled
+            this[Keys.CLOUD_LIGHTNING_FALLBACK_RANDOM_ENABLED] = config.cloudLightningFallbackRandomEnabled
+            remove(Keys.LEGACY_CLOUD_STORMS_LIGHTNING_ENABLED)
+            remove(Keys.LEGACY_CLOUD_LIGHTNING_FREQUENCY_PERCENT)
+            remove(Keys.LEGACY_CLOUD_LIGHTNING_AMOUNT_PERCENT)
+            this[Keys.EARTH_MOON_SCALE_PERCENT] = config.earthMoonScalePercent
             // Note: isPreviewOverride is runtime-only and deliberately NOT persisted.
         }
 

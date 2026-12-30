@@ -20,15 +20,24 @@ class ProceduralCloudLayer(context: Context) : CloudLayer {
     // Accumulated (not derived from absolute time) so speed changes never make the shapes jump.
     private var morphPhase: Double = 0.0
     private var lastElapsedSec: Float = Float.NaN
+    private var lightningFeed: LightningGpuFeed = LightningGpuFeed.EMPTY
 
     override fun prepareShadowBinding(frame: WallpaperFrameContext): CloudEarthShadowBinding {
-        advanceMorph(frame)
+        advanceTime(frame)
+        val effectiveDynamics = frame.config.cloudDynamicsEnabled && !frame.isBatterySaver
+        val effectiveStormClouds = frame.config.cloudStormCloudsEnabled
         return CloudEarthShadowBinding(
             shaderMode = EarthCloudUniforms.SHADER_MODE_PROCEDURAL_3D,
             coverage = cloudCoverageOf(frame.config),
             morphTimeSec = morphPhase.toFloat(),
             octaves = octavesFor(frame),
+            dynamicsEnabled = effectiveDynamics,
+            stormsEnabled = effectiveStormClouds,
         )
+    }
+
+    override fun setLightningFeed(feed: LightningGpuFeed) {
+        lightningFeed = feed
     }
 
     override fun drawCloudShell(
@@ -49,6 +58,8 @@ class ProceduralCloudLayer(context: Context) : CloudLayer {
             fragmentAssetPath = FRAGMENT_ASSET,
         ).also { program = it }
 
+        val effectiveDynamics = frame.config.cloudDynamicsEnabled && !frame.isBatterySaver
+        val effectiveStormClouds = frame.config.cloudStormCloudsEnabled
         applyCloudShellBlendState()
         prog.use()
         prog.setMat4("uMvpMatrix", cloudsMvpMatrix)
@@ -59,27 +70,47 @@ class ProceduralCloudLayer(context: Context) : CloudLayer {
         prog.setFloat("uMorphTime", morphPhase.toFloat())
         prog.setFloat("uCloudCoverage", cloudCoverageOf(frame.config))
         prog.setInt("uOctaves", octavesFor(frame))
+        prog.setInt(EarthCloudUniforms.U_CLOUD_DYNAMICS_ENABLED, if (effectiveDynamics) 1 else 0)
+        prog.setInt(EarthCloudUniforms.U_CLOUD_STORMS_ENABLED, if (effectiveStormClouds) 1 else 0)
+        val lightningCount = lightningFeed.count.coerceIn(0, lightningFeed.maxLights)
+        prog.setInt(EarthCloudUniforms.U_LIGHTNING_COUNT, lightningCount)
+        if (lightningCount > 0) {
+            prog.setVec4Array(
+                EarthCloudUniforms.U_LIGHTNING_POS_RADIUS,
+                lightningCount,
+                lightningFeed.posRadiusVec4,
+            )
+            prog.setVec4Array(
+                EarthCloudUniforms.U_LIGHTNING_INTENSITY,
+                lightningCount,
+                lightningFeed.intensityVec4,
+            )
+        }
         mesh.draw()
     }
 
     override fun release(contextLost: Boolean) {
         program?.release(contextLost)
         program = null
+        morphPhase = 0.0
         lastElapsedSec = Float.NaN
+        lightningFeed = LightningGpuFeed.EMPTY
     }
 
-    private fun advanceMorph(frame: WallpaperFrameContext) {
+    private fun advanceTime(frame: WallpaperFrameContext) {
         val now = frame.elapsedTimeSec
         val prev = lastElapsedSec
-        lastElapsedSec = now
+        lastElapsedSec = if (now.isFinite()) now else Float.NaN
         if (!now.isFinite() || !prev.isFinite()) return
 
         // Negative dt = elapsed-time wrap or engine restart: hold the phase for one frame.
         val dt = (now - prev).coerceIn(0f, MAX_FRAME_DT_SEC)
+        val effectiveDynamics = frame.config.cloudDynamicsEnabled && !frame.isBatterySaver
         var speed = finiteOr(frame.config.cloudSpeedMultiplier, WallpaperConfig.DEFAULT_CLOUD_SPEED)
             .coerceIn(WallpaperConfig.MIN_CLOUD_SPEED, WallpaperConfig.MAX_CLOUD_SPEED)
         if (frame.isBatterySaver) speed *= BATTERY_SAVER_SPEED_FACTOR
-        morphPhase = (morphPhase + dt * speed * MORPH_UNITS_PER_SEC) % MORPH_WRAP
+        val dynamicsFactor = if (effectiveDynamics) DYNAMICS_MORPH_MULTIPLIER else 1.0
+        morphPhase = (morphPhase + dt * speed * MORPH_UNITS_PER_SEC * dynamicsFactor) % MORPH_WRAP
     }
 
     private companion object {
@@ -89,6 +120,7 @@ class ProceduralCloudLayer(context: Context) : CloudLayer {
         const val OCTAVES_FULL = 5
         const val OCTAVES_LOW = 3
         const val MORPH_UNITS_PER_SEC = 0.012
+        const val DYNAMICS_MORPH_MULTIPLIER = 1.65
         const val MORPH_WRAP = 1024.0
         const val MAX_FRAME_DT_SEC = 0.25f
         const val BATTERY_SAVER_SPEED_FACTOR = 0.5f

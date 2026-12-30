@@ -7,6 +7,7 @@ import com.ecosystem.earthwallpaper.settings.CloudMode
 import com.ecosystem.earthwallpaper.settings.EarthPositionPreset
 import com.ecosystem.earthwallpaper.settings.WallpaperConfig
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan
 import kotlin.math.tan
 import org.junit.Assert.assertEquals
@@ -275,5 +276,127 @@ class EarthCompositeGeometryTest {
         assertEquals(1f, d.currentOffsetY, 0f)
         d.reset()
         assertFalse(d.initialized)
+    }
+
+    @Test
+    fun compositeTelephotoOpticsHonors500RFloorAndKeepsMoonUnclippedAcrossScales() {
+        val baseFovDeg = 46.0
+        val scenicOuterMoonPlusNear = 2.35f * 1.08f + 0.273f + 0.20f // 3.011 R
+        val scalesPercent = listOf(30, 100, 150, 225, 260)
+        val zooms = listOf(1.0f, 1.08f)
+        val locks = listOf(1.0f, EarthRenderer.LOCK_SCREEN_SCALE)
+
+        for (baseDistance in listOf(5.85f, 6.20f)) {
+            for (zoom in zooms) {
+                for (lock in locks) {
+                    var prevFov = Double.MAX_VALUE
+                    for (pct in scalesPercent) {
+                        val optics = geo.computeCompositeOptics(
+                            scale = pct / 100f,
+                            safeZoom = zoom,
+                            lockScale = lock,
+                            baseDistance = baseDistance,
+                            baseFovDeg = baseFovDeg,
+                        )
+                        assertTrue(
+                            "cameraDistance (${optics.cameraDistance}) must stay >= 5.00 R",
+                            optics.cameraDistance >= EarthCompositeGeometry.COMPOSITE_MIN_CAMERA_DISTANCE,
+                        )
+                        assertTrue(
+                            "cameraDistance must safely clear Moon near transit ($scenicOuterMoonPlusNear)",
+                            optics.cameraDistance > scenicOuterMoonPlusNear,
+                        )
+                        assertTrue(
+                            "minAxisFovDeg (${optics.minAxisFovDeg}) must stay within [18, 46]",
+                            optics.minAxisFovDeg in EarthCompositeGeometry.COMPOSITE_MIN_TELEPHOTO_FOV_DEG..baseFovDeg,
+                        )
+                        assertTrue(
+                            "FOV must not increase as scale grows ($prevFov -> ${optics.minAxisFovDeg})",
+                            optics.minAxisFovDeg <= prevFov + 1e-9,
+                        )
+                        prevFov = optics.minAxisFovDeg
+                    }
+                }
+            }
+        }
+
+        // SCENIC at 100% stays at base distance 5.85 R and full 46 deg FOV.
+        val scenic100 = geo.computeCompositeOptics(1.00f, 1.0f, 1.0f, 5.85f, baseFovDeg)
+        assertEquals(5.85f, scenic100.cameraDistance, 1e-5f)
+        assertEquals(46.0, scenic100.minAxisFovDeg, 1e-6)
+
+        // SCENIC at 260% pins camera at 5.00 R and narrows minAxisFovDeg to ~21.6 deg.
+        val scenic260 = geo.computeCompositeOptics(2.60f, 1.0f, 1.0f, 5.85f, baseFovDeg)
+        assertEquals(5.00f, scenic260.cameraDistance, 1e-6f)
+        assertEquals(21.63, scenic260.minAxisFovDeg, 0.15)
+
+        // Near-transit Moon angular diameter at 5.00 R (with max 1.08x eccentricity) stays < 60% of Earth's.
+        val nearTransitMoonDist = EarthCompositeGeometry.COMPOSITE_MIN_CAMERA_DISTANCE - 2.35 * 1.08 // 2.462 R
+        val moonToEarthAngularRatio =
+            asin(0.273 / nearTransitMoonDist) / asin(1.0 / EarthCompositeGeometry.COMPOSITE_MIN_CAMERA_DISTANCE.toDouble())
+        assertTrue(
+            "Moon angular ratio ($moonToEarthAngularRatio) must stay < 0.60 so transits never clip",
+            moonToEarthAngularRatio < 0.60 && moonToEarthAngularRatio > 0.50,
+        )
+
+        // Landscape / LivePreviewSurface (aspect = 1.5) must NOT clamp ~21.6 deg back up to 24.0 deg.
+        val landscapeProj = FloatArray(16)
+        EarthRenderer.computeAdaptivePerspective(
+            outProjection = landscapeProj,
+            width = 1500,
+            height = 1000,
+            minAxisFovDeg = scenic260.minAxisFovDeg,
+            nearPlane = 0.2f,
+            farPlane = 180.0f,
+        )
+        val appliedFovyDeg = Math.toDegrees(2.0 * atan(1.0 / landscapeProj[5].toDouble()))
+        assertEquals(scenic260.minAxisFovDeg, appliedFovyDeg, 1e-2)
+        assertTrue("Expected telephoto FOV < 22 deg on aspect 1.5, got $appliedFovyDeg", appliedFovyDeg < 22.0)
+
+        // Lower clamp is 16.0 deg on landscape.
+        EarthRenderer.computeAdaptivePerspective(landscapeProj, 1500, 1000, 10.0, 0.2f, 180.0f)
+        val clampedFovyDeg = Math.toDegrees(2.0 * atan(1.0 / landscapeProj[5].toDouble()))
+        assertEquals(16.0, clampedFovyDeg, 1e-2)
+    }
+
+    @Test
+    fun scaleLockOffsetForOpticsPreservesInvariantNdcShiftAndMaxScaleReaches260Percent() {
+        val baseFovDeg = 46.0
+        for (baseDistance in listOf(5.85f, 6.20f)) {
+            for (baseOffset in listOf(0.22f, 0.10f)) {
+                val expectedNdcFactor = baseOffset / (baseDistance * tan(Math.toRadians(baseFovDeg * 0.5)))
+                for (pct in listOf(30, 80, 100, 120, 180, 225, 260)) {
+                    val optics = geo.computeCompositeOptics(
+                        scale = pct / 100f,
+                        safeZoom = 1.08f,
+                        lockScale = EarthRenderer.LOCK_SCREEN_SCALE,
+                        baseDistance = baseDistance,
+                        baseFovDeg = baseFovDeg,
+                    )
+                    val scaledOffset = geo.scaleLockOffsetForOptics(baseOffset, optics, baseDistance, baseFovDeg)
+                    val actualNdcFactor =
+                        scaledOffset / (optics.cameraDistance * tan(Math.toRadians(optics.minAxisFovDeg * 0.5)))
+                    assertEquals("scale=$pct%", expectedNdcFactor, actualNdcFactor, 1e-5)
+                }
+            }
+        }
+        assertEquals(
+            0f,
+            geo.scaleLockOffsetForOptics(0f, EarthCompositeGeometry.CompositeCameraOptics(5.0f, 21.6), 5.85f, 46.0),
+            0f,
+        )
+
+        // SmoothedPoseState(maxScale = 2.60f) reaches 2.60f; default SmoothedPoseState() clamps at 1.50f.
+        val earthMoonPose = EarthCompositeGeometry.SmoothedPoseState(
+            maxScale = EarthCompositeGeometry.MAX_EARTH_MOON_SCALE,
+        )
+        earthMoonPose.update(1.20f, 0f, 0f, 0f)
+        repeat(240) { earthMoonPose.update(3.00f, 0f, 0f, 1f / 60f) }
+        assertEquals(2.60f, earthMoonPose.currentScale, 0f)
+
+        val earthOnlyPose = EarthCompositeGeometry.SmoothedPoseState()
+        earthOnlyPose.update(1.00f, 0f, 0f, 0f)
+        repeat(240) { earthOnlyPose.update(2.60f, 0f, 0f, 1f / 60f) }
+        assertEquals(1.50f, earthOnlyPose.currentScale, 0f)
     }
 }

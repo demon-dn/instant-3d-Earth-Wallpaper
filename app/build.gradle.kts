@@ -47,8 +47,8 @@ android {
         applicationId = "com.ecosystem.earthwallpaper"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.0"
+        versionCode = 9
+        versionName = "1.1.0"
     }
 
     androidResources {

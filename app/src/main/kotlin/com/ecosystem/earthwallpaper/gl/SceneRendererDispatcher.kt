@@ -2,6 +2,7 @@ package com.ecosystem.earthwallpaper.gl
 
 import android.content.Context
 import com.ecosystem.earthwallpaper.clouds.CloudStateSource
+import com.ecosystem.earthwallpaper.clouds.LightningSystem
 import com.ecosystem.earthwallpaper.clouds.NoOpCloudStateSource
 import com.ecosystem.earthwallpaper.model.EmptyStarCatalogProvider
 import com.ecosystem.earthwallpaper.model.GlTextureBundle
@@ -51,6 +52,7 @@ class SceneRendererDispatcher(
             tleSource = orbitalTleSource,
             propagatorEngine = Sgp4OrbitalPropagatorEngine,
         ),
+        lightningSimulation = LightningSystem(),
     )
 
     private val planetariumRenderer = StarfieldRenderer(

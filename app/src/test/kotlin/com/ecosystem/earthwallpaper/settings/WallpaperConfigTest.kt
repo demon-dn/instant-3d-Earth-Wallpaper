@@ -1,8 +1,17 @@
 package com.ecosystem.earthwallpaper.settings
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.ecosystem.earthwallpaper.gl.CloudEarthShadowBinding
+import com.ecosystem.earthwallpaper.gl.EarthCloudUniforms
+import com.ecosystem.earthwallpaper.gl.LightningGpuFeed
+import com.ecosystem.earthwallpaper.gl.LightningStrokeDrawItem
+import com.ecosystem.earthwallpaper.gl.MAX_LIGHTNING_LIGHTS
+import com.ecosystem.earthwallpaper.gl.MAX_STROKES_PER_EVENT
+import com.ecosystem.earthwallpaper.gl.NoOpCloudLayer
+import com.ecosystem.earthwallpaper.gl.NoOpLightningSimulation
 import com.ecosystem.earthwallpaper.model.CameraParallaxState
 import com.ecosystem.earthwallpaper.model.CelestialFrameState
 import com.ecosystem.earthwallpaper.model.EmptyStarCatalogProvider
@@ -678,5 +687,340 @@ class WallpaperConfigTest {
 
         val bad = mutablePreferencesOf(stringPreferencesKey("orbit_station_size_preset") to "HUGE")
         assertEquals(OrbitStationSizePreset.MEDIUM, bad.toWallpaperConfig().orbitStationSizePreset)
+    }
+
+    @Test
+    fun rev2912DefaultsAreOptInAnd120() {
+        val c = WallpaperConfig()
+        assertFalse(c.cloudDynamicsEnabled)
+        assertFalse(c.cloudStormCloudsEnabled)
+        assertFalse(c.cloudLightningEnabled)
+        assertEquals(120, c.earthMoonScalePercent)
+        assertEquals(120, c.effectiveEarthMoonScalePercent())
+    }
+
+    @Test
+    fun earthMoonScaleClampsAndIsIndependentOfEarthScale() {
+        assertEquals(30, WallpaperConfig(earthMoonScalePercent = 10).sanitized().earthMoonScalePercent)
+        assertEquals(260, WallpaperConfig(earthMoonScalePercent = 300).sanitized().earthMoonScalePercent)
+        assertEquals(240, WallpaperConfig(earthMoonScalePercent = 240).sanitized().earthMoonScalePercent)
+        assertEquals(30, WallpaperConfig(earthMoonScalePercent = 10).effectiveEarthMoonScalePercent())
+        assertEquals(260, WallpaperConfig(earthMoonScalePercent = 300).effectiveEarthMoonScalePercent())
+        assertEquals(240, WallpaperConfig(earthMoonScalePercent = 240).effectiveEarthMoonScalePercent())
+
+        val c = WallpaperConfig(earthScalePercent = 200, earthCloudAutoScaleEnabled = false, earthMoonScalePercent = 240)
+        assertEquals(150, c.sanitized().earthScalePercent)
+        assertEquals(150, c.effectiveEarthScalePercent())
+        assertEquals(240, c.sanitized().earthMoonScalePercent)
+        val d = WallpaperConfig(earthScalePercent = 80, earthCloudAutoScaleEnabled = false, earthMoonScalePercent = 260)
+        assertEquals(80, d.effectiveEarthScalePercent())
+        assertEquals(260, d.effectiveEarthMoonScalePercent())
+    }
+
+    @Test
+    fun previewCapsKeepRev2912And29121Fields() {
+        val p = WallpaperConfig(
+            cloudDynamicsEnabled = true,
+            cloudStormCloudsEnabled = true,
+            cloudLightningEnabled = true,
+            earthMoonScalePercent = 240,
+        ).withPreviewCaps()
+        assertTrue(p.cloudDynamicsEnabled)
+        assertTrue(p.cloudStormCloudsEnabled)
+        assertTrue(p.cloudLightningEnabled)
+        assertEquals(240, p.earthMoonScalePercent)
+    }
+
+    @Test
+    fun rev2912KeysRoundTripAndReset() {
+        val custom = WallpaperConfig(
+            cloudDynamicsEnabled = true,
+            cloudStormCloudsEnabled = true,
+            cloudLightningEnabled = true,
+            earthMoonScalePercent = 77,
+        )
+        val prefs = mutablePreferencesOf()
+        prefs.writeWallpaperConfig(custom)
+        assertEquals(custom, prefs.toWallpaperConfig())
+        assertEquals(77, prefs[intPreferencesKey("earth_moon_scale_percent")])
+
+        prefs.resetToDefaultConfig()
+        val reset = prefs.toWallpaperConfig()
+        assertFalse(reset.cloudDynamicsEnabled)
+        assertFalse(reset.cloudStormCloudsEnabled)
+        assertFalse(reset.cloudLightningEnabled)
+        assertEquals(120, reset.earthMoonScalePercent)
+        assertEquals(120, prefs[intPreferencesKey("earth_moon_scale_percent")])
+    }
+
+    @Test
+    fun rev29121SplitStormCloudsAndLightningRoundTripIndependently() {
+        val prefs = mutablePreferencesOf()
+
+        val stormsOnly = WallpaperConfig(
+            cloudStormCloudsEnabled = true,
+            cloudLightningEnabled = false,
+        )
+        prefs.writeWallpaperConfig(stormsOnly)
+        val restoredStormsOnly = prefs.toWallpaperConfig()
+        assertEquals(stormsOnly, restoredStormsOnly)
+        assertTrue(restoredStormsOnly.cloudStormCloudsEnabled)
+        assertFalse(restoredStormsOnly.cloudLightningEnabled)
+
+        val lightningOnly = WallpaperConfig(
+            cloudStormCloudsEnabled = false,
+            cloudLightningEnabled = true,
+        )
+        prefs.writeWallpaperConfig(lightningOnly)
+        val restoredLightningOnly = prefs.toWallpaperConfig()
+        assertEquals(lightningOnly, restoredLightningOnly)
+        assertFalse(restoredLightningOnly.cloudStormCloudsEnabled)
+        assertTrue(restoredLightningOnly.cloudLightningEnabled)
+    }
+
+    @Test
+    fun rev29121LegacyStormsLightningKeyMigratesToBothFlagsAndIsRemovedOnWrite() {
+        val legacyKey = booleanPreferencesKey("cloud_storms_lightning_enabled")
+        val stormCloudsKey = booleanPreferencesKey("cloud_storm_clouds_enabled")
+        val lightningKey = booleanPreferencesKey("cloud_lightning_enabled")
+
+        // Legacy true -> enables both new flags on read while preserving MEDIUM preset default
+        val prefs = mutablePreferencesOf(legacyKey to true)
+        val migrated = prefs.toWallpaperConfig()
+        assertTrue(migrated.cloudStormCloudsEnabled)
+        assertTrue(migrated.cloudLightningEnabled)
+        assertEquals(LightningIntensityPreset.MEDIUM, migrated.cloudLightningIntensityPreset)
+
+        // Explicit new keys override legacy key individually
+        val partialOverride = mutablePreferencesOf(
+            legacyKey to true,
+            stormCloudsKey to false,
+        ).toWallpaperConfig()
+        assertFalse(partialOverride.cloudStormCloudsEnabled)
+        assertTrue(partialOverride.cloudLightningEnabled)
+
+        // Writing removes the legacy key while persisting the new split keys
+        prefs.writeWallpaperConfig(migrated.copy(cloudStormCloudsEnabled = false))
+        assertNull(prefs[legacyKey])
+        assertEquals(false, prefs[stormCloudsKey])
+        assertEquals(true, prefs[lightningKey])
+        val afterWrite = prefs.toWallpaperConfig()
+        assertFalse(afterWrite.cloudStormCloudsEnabled)
+        assertTrue(afterWrite.cloudLightningEnabled)
+    }
+
+    @Test
+    fun migrationV100ToV110EarthMoonScale() {
+        val scale = intPreferencesKey("earth_scale_percent")
+        val auto = booleanPreferencesKey("earth_cloud_auto_scale_enabled")
+        val mode = stringPreferencesKey("cloud_mode")
+
+        // fresh install
+        assertEquals(120, mutablePreferencesOf().toWallpaperConfig().earthMoonScalePercent)
+        // default v1.0.0 must not shrink to 100
+        val v100 = mutablePreferencesOf(scale to 100, auto to true, mode to CloudMode.BASIC_PROCEDURAL.name)
+        assertEquals(120, v100.toWallpaperConfig().earthMoonScalePercent)
+        // manual scale
+        val manual = mutablePreferencesOf(scale to 80, auto to false)
+        assertEquals(80, manual.toWallpaperConfig().earthMoonScalePercent)
+        // clouds off
+        val off = mutablePreferencesOf(scale to 100, auto to true, mode to CloudMode.OFF.name)
+        assertEquals(100, off.toWallpaperConfig().earthMoonScalePercent)
+        // explicit v1.1.0 key wins
+        val explicit = mutablePreferencesOf(scale to 100, auto to true, intPreferencesKey("earth_moon_scale_percent") to 55)
+        assertEquals(55, explicit.toWallpaperConfig().earthMoonScalePercent)
+    }
+
+    @Test
+    fun rev2912And29121CloudLayerContractUniformsAndBindingDefaults() {
+        assertEquals("uCloudDynamicsEnabled", EarthCloudUniforms.U_CLOUD_DYNAMICS_ENABLED)
+        assertEquals("uCloudStormsEnabled", EarthCloudUniforms.U_CLOUD_STORMS_ENABLED)
+        assertEquals("uCloudLightningEnabled", EarthCloudUniforms.U_CLOUD_LIGHTNING_ENABLED)
+        assertEquals("uCloudFlowPhase", EarthCloudUniforms.U_CLOUD_FLOW_PHASE)
+
+        val defaultBinding = CloudEarthShadowBinding(shaderMode = EarthCloudUniforms.SHADER_MODE_OFF)
+        assertFalse(defaultBinding.dynamicsEnabled)
+        assertFalse(defaultBinding.stormsEnabled)
+        assertEquals(0.0f, defaultBinding.flowPhase, 1e-6f)
+    }
+
+    // ---- Revision 2912-2 ----
+
+    @Test
+    fun rev29122LightningDefaultsAndPresetsMatchSpecification() {
+        val config = WallpaperConfig()
+        assertEquals(LightningIntensityPreset.MEDIUM, config.cloudLightningIntensityPreset)
+        assertEquals(LightningFlashSizePreset.MEDIUM, config.cloudLightningSizePreset)
+        assertTrue(config.cloudLightningBranchingEnabled)
+        assertTrue(config.cloudLightningCloudGlowEnabled)
+        assertFalse(config.cloudLightningFallbackRandomEnabled)
+
+        assertEquals(0.55f, LightningIntensityPreset.LOW.lambdaPerSec, 1e-6f)
+        assertEquals(3, LightningIntensityPreset.LOW.maxConcurrent)
+        assertEquals(2, LightningIntensityPreset.LOW.batterySaverMaxConcurrent)
+
+        assertEquals(1.05f, LightningIntensityPreset.MEDIUM.lambdaPerSec, 1e-6f)
+        assertEquals(5, LightningIntensityPreset.MEDIUM.maxConcurrent)
+        assertEquals(2, LightningIntensityPreset.MEDIUM.batterySaverMaxConcurrent)
+
+        assertEquals(1.95f, LightningIntensityPreset.HIGH.lambdaPerSec, 1e-6f)
+        assertEquals(8, LightningIntensityPreset.HIGH.maxConcurrent)
+        assertEquals(2, LightningIntensityPreset.HIGH.batterySaverMaxConcurrent)
+
+        assertEquals(0.72f, LightningFlashSizePreset.SMALL.scaleFactor, 1e-6f)
+        assertEquals(1.00f, LightningFlashSizePreset.MEDIUM.scaleFactor, 1e-6f)
+        assertEquals(1.38f, LightningFlashSizePreset.LARGE.scaleFactor, 1e-6f)
+    }
+
+    @Test
+    fun rev29122WithPreviewCapsPreservesAllNewLightningFields() {
+        val custom = WallpaperConfig(
+            cloudLightningEnabled = true,
+            cloudLightningIntensityPreset = LightningIntensityPreset.HIGH,
+            cloudLightningSizePreset = LightningFlashSizePreset.LARGE,
+            cloudLightningBranchingEnabled = false,
+            cloudLightningCloudGlowEnabled = false,
+            cloudLightningFallbackRandomEnabled = true,
+        )
+        val preview = custom.withPreviewCaps()
+
+        assertTrue(preview.isPreviewOverride)
+        assertTrue(preview.cloudLightningEnabled)
+        assertEquals(LightningIntensityPreset.HIGH, preview.cloudLightningIntensityPreset)
+        assertEquals(LightningFlashSizePreset.LARGE, preview.cloudLightningSizePreset)
+        assertFalse(preview.cloudLightningBranchingEnabled)
+        assertFalse(preview.cloudLightningCloudGlowEnabled)
+        assertTrue(preview.cloudLightningFallbackRandomEnabled)
+    }
+
+    @Test
+    fun rev29122MigrationFrom29121PercentsAndRoundTripWork() {
+        val legacyFreqKey = intPreferencesKey("cloud_lightning_frequency_percent")
+        val legacyAmountKey = intPreferencesKey("cloud_lightning_amount_percent")
+        val intensityKey = stringPreferencesKey("cloud_lightning_intensity_preset")
+        val sizeKey = stringPreferencesKey("cloud_lightning_size_preset")
+
+        // Fresh install defaults to MEDIUM
+        assertEquals(
+            LightningIntensityPreset.MEDIUM,
+            mutablePreferencesOf().toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+
+        // Legacy percent pairs map by average: < 30 -> LOW, <= 65 -> MEDIUM, > 65 -> HIGH
+        assertEquals(
+            LightningIntensityPreset.LOW,
+            mutablePreferencesOf(legacyFreqKey to 15, legacyAmountKey to 20)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        assertEquals(
+            LightningIntensityPreset.MEDIUM,
+            mutablePreferencesOf(legacyFreqKey to 40, legacyAmountKey to 35)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        assertEquals(
+            LightningIntensityPreset.HIGH,
+            mutablePreferencesOf(legacyFreqKey to 80, legacyAmountKey to 85)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        // Exact threshold boundaries
+        assertEquals(
+            LightningIntensityPreset.LOW,
+            mutablePreferencesOf(legacyFreqKey to 29, legacyAmountKey to 29)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        assertEquals(
+            LightningIntensityPreset.MEDIUM,
+            mutablePreferencesOf(legacyFreqKey to 30, legacyAmountKey to 30)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        assertEquals(
+            LightningIntensityPreset.MEDIUM,
+            mutablePreferencesOf(legacyFreqKey to 65, legacyAmountKey to 65)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        assertEquals(
+            LightningIntensityPreset.HIGH,
+            mutablePreferencesOf(legacyFreqKey to 66, legacyAmountKey to 66)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        // Single legacy key present uses legacy defaults (40 / 35) for the missing peer
+        assertEquals(
+            LightningIntensityPreset.LOW,
+            mutablePreferencesOf(legacyFreqKey to 10)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+        assertEquals(
+            LightningIntensityPreset.HIGH,
+            mutablePreferencesOf(legacyAmountKey to 100)
+                .toWallpaperConfig().cloudLightningIntensityPreset,
+        )
+
+        // Explicit new preset key always wins over legacy percent keys
+        val explicit = mutablePreferencesOf(
+            legacyFreqKey to 95,
+            legacyAmountKey to 95,
+            intensityKey to LightningIntensityPreset.LOW.name,
+        ).toWallpaperConfig()
+        assertEquals(LightningIntensityPreset.LOW, explicit.cloudLightningIntensityPreset)
+
+        // Unknown persisted enum values fall back safely to MEDIUM
+        val corrupted = mutablePreferencesOf(
+            intensityKey to "EXTREME",
+            sizeKey to "GIANT",
+        ).toWallpaperConfig()
+        assertEquals(LightningIntensityPreset.MEDIUM, corrupted.cloudLightningIntensityPreset)
+        assertEquals(LightningFlashSizePreset.MEDIUM, corrupted.cloudLightningSizePreset)
+
+        // Round-trip save/read persists all 5 new keys and strips legacy percent keys
+        val prefs = mutablePreferencesOf(legacyFreqKey to 80, legacyAmountKey to 85)
+        val custom = WallpaperConfig(
+            cloudLightningEnabled = true,
+            cloudLightningIntensityPreset = LightningIntensityPreset.HIGH,
+            cloudLightningSizePreset = LightningFlashSizePreset.SMALL,
+            cloudLightningBranchingEnabled = false,
+            cloudLightningCloudGlowEnabled = false,
+            cloudLightningFallbackRandomEnabled = true,
+        )
+        prefs.writeWallpaperConfig(custom)
+        assertNull(prefs[legacyFreqKey])
+        assertNull(prefs[legacyAmountKey])
+        assertEquals(custom, prefs.toWallpaperConfig())
+
+        // Reset restores all 5 Rev 2912-2 defaults
+        prefs.resetToDefaultConfig()
+        val reset = prefs.toWallpaperConfig()
+        assertEquals(LightningIntensityPreset.MEDIUM, reset.cloudLightningIntensityPreset)
+        assertEquals(LightningFlashSizePreset.MEDIUM, reset.cloudLightningSizePreset)
+        assertTrue(reset.cloudLightningBranchingEnabled)
+        assertTrue(reset.cloudLightningCloudGlowEnabled)
+        assertFalse(reset.cloudLightningFallbackRandomEnabled)
+    }
+
+    @Test
+    fun rev29122LightningUniformsAndZeroGcContractsAreValid() {
+        assertEquals("uLightningCount", EarthCloudUniforms.U_LIGHTNING_COUNT)
+        assertEquals("uLightningPosRadius", EarthCloudUniforms.U_LIGHTNING_POS_RADIUS)
+        assertEquals("uLightningIntensity", EarthCloudUniforms.U_LIGHTNING_INTENSITY)
+
+        assertEquals(8, MAX_LIGHTNING_LIGHTS)
+        assertEquals(4, MAX_STROKES_PER_EVENT)
+
+        val feed = LightningGpuFeed()
+        assertEquals(MAX_LIGHTNING_LIGHTS, feed.maxLights)
+        assertEquals(MAX_LIGHTNING_LIGHTS * 4, feed.posRadiusVec4.size)
+        assertEquals(MAX_LIGHTNING_LIGHTS * 4, feed.intensityVec4.size)
+        feed.count = 3
+        feed.clear()
+        assertEquals(0, feed.count)
+
+        assertEquals(0, LightningGpuFeed.EMPTY.count)
+        assertEquals(0, NoOpLightningSimulation.activeEventCount)
+        assertEquals(LightningGpuFeed.EMPTY, NoOpLightningSimulation.gpuFeed)
+
+        var visited = false
+        NoOpLightningSimulation.forEachActiveStroke(LightningStrokeDrawItem()) { visited = true }
+        assertFalse(visited)
+        NoOpLightningSimulation.reset()
+        NoOpCloudLayer.setLightningFeed(feed)
     }
 }

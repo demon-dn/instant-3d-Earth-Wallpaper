@@ -18,6 +18,15 @@ object EarthCloudUniforms {
     const val U_CLOUD_CROSSFADE_ALPHA: String = "uCloudCrossfadeAlpha"
     const val U_CLOUD_SHADOW_ENABLED: String = "uCloudShadowEnabled"
     const val U_CLOUD_DRIFT_RAD: String = "uCloudDriftRad"
+    const val U_CLOUD_DYNAMICS_ENABLED: String = "uCloudDynamicsEnabled"
+    const val U_CLOUD_STORMS_ENABLED: String = "uCloudStormsEnabled"
+    const val U_CLOUD_LIGHTNING_ENABLED: String = "uCloudLightningEnabled"
+    const val U_CLOUD_FLOW_PHASE: String = "uCloudFlowPhase"
+
+    // Revision 2912-2 — discrete lightning GPU feed uniforms
+    const val U_LIGHTNING_COUNT: String = "uLightningCount"
+    const val U_LIGHTNING_POS_RADIUS: String = "uLightningPosRadius"
+    const val U_LIGHTNING_INTENSITY: String = "uLightningIntensity"
 
     /** Values of [U_CLOUD_SHADER_MODE]. */
     const val SHADER_MODE_OFF: Int = 0
@@ -37,6 +46,9 @@ data class CloudEarthShadowBinding(
     val coverage: Float = 0.55f,
     val morphTimeSec: Float = 0.0f,
     val octaves: Int = 3,
+    val dynamicsEnabled: Boolean = false,
+    val stormsEnabled: Boolean = false,
+    val flowPhase: Float = 0.0f,
 )
 
 /** One cloud renderer (procedural or satellite). All methods run on the owning GL thread. */
@@ -46,6 +58,9 @@ interface CloudLayer {
      * `GL_TEXTURE4`/`GL_TEXTURE5` here so `earth.frag` never samples an empty unit.
      */
     fun prepareShadowBinding(frame: WallpaperFrameContext): CloudEarthShadowBinding
+
+    /** Pass 2 sub-cloud illumination feed (zero-GC reference updated before [drawCloudShell]). */
+    fun setLightningFeed(feed: LightningGpuFeed) = Unit
 
     /** Pass 2: translucent cloud shell (`r = 1.012`, alpha blend, depth write OFF). */
     fun drawCloudShell(

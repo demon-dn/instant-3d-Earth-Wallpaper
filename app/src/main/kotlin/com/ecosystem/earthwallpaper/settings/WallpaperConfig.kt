@@ -87,6 +87,24 @@ enum class OrbitStationSizePreset(val scaleFactor: Float) {
     LARGE(1.35f),
 }
 
+/** Rev 2912-2 lightning activity preset: drives Poisson rate and visible night concurrency cap. */
+enum class LightningIntensityPreset(
+    val lambdaPerSec: Float,
+    val maxConcurrent: Int,
+    val batterySaverMaxConcurrent: Int = 2,
+) {
+    LOW(lambdaPerSec = 0.55f, maxConcurrent = 3, batterySaverMaxConcurrent = 2),
+    MEDIUM(lambdaPerSec = 1.05f, maxConcurrent = 5, batterySaverMaxConcurrent = 2),
+    HIGH(lambdaPerSec = 1.95f, maxConcurrent = 8, batterySaverMaxConcurrent = 2),
+}
+
+/** Rev 2912-2 billboard flash angular scale multiplier (never plasters the planet). */
+enum class LightningFlashSizePreset(val scaleFactor: Float) {
+    SMALL(0.72f),
+    MEDIUM(1.00f),
+    LARGE(1.38f),
+}
+
 @Suppress("DEPRECATION")
 data class WallpaperConfig(
     val syncMode: SyncMode = SyncMode.REAL_TIME_UTC,
@@ -164,6 +182,17 @@ data class WallpaperConfig(
     val orbitLabelsEnabled: Boolean = true,
     val orbitTleAutoUpdateEnabled: Boolean = false,
     val orbitTleNetworkConsentGranted: Boolean = false,
+    // Revision 2912 / 29121
+    val cloudDynamicsEnabled: Boolean = false,
+    val cloudStormCloudsEnabled: Boolean = false,
+    val cloudLightningEnabled: Boolean = false,
+    val earthMoonScalePercent: Int = DEFAULT_EARTH_MOON_SCALE_PERCENT,
+    // Revision 2912-2 — discrete natural lightning settings
+    val cloudLightningIntensityPreset: LightningIntensityPreset = LightningIntensityPreset.MEDIUM,
+    val cloudLightningSizePreset: LightningFlashSizePreset = LightningFlashSizePreset.MEDIUM,
+    val cloudLightningBranchingEnabled: Boolean = true,
+    val cloudLightningCloudGlowEnabled: Boolean = true,
+    val cloudLightningFallbackRandomEnabled: Boolean = false,
 ) {
     /** Orbital stations render in Earth and Earth+Moon modes, never in Starry Sky or Mars. */
     fun isEarthOrbitActiveMode(): Boolean =
@@ -192,6 +221,10 @@ data class WallpaperConfig(
         wowLabelMode = marsWowLabelMode,
         wowScaleMultiplier = marsWowScaleMultiplier,
     )
+
+    /** Earth+Moon mode scale, isolated from [earthScalePercent]: `30..260 %`. */
+    fun effectiveEarthMoonScalePercent(): Int =
+        earthMoonScalePercent.coerceIn(MIN_EARTH_MOON_SCALE_PERCENT, MAX_EARTH_MOON_SCALE_PERCENT)
 
     /** Earth scale actually rendered: auto `120 %` while clouds are on, else the manual `30..150 %`. */
     fun effectiveEarthScalePercent(): Int =
@@ -268,6 +301,10 @@ data class WallpaperConfig(
         ),
         // Security invariant: online Celestrak TLE sync can never run without explicit user consent.
         orbitTleAutoUpdateEnabled = orbitTleAutoUpdateEnabled && orbitTleNetworkConsentGranted,
+        // Revision 2912
+        earthMoonScalePercent = earthMoonScalePercent.coerceIn(
+            MIN_EARTH_MOON_SCALE_PERCENT, MAX_EARTH_MOON_SCALE_PERCENT,
+        ),
     )
 
     companion object {
@@ -320,6 +357,11 @@ data class WallpaperConfig(
         const val MIN_ORBIT_SPEED: Float = 1.0f
         const val MAX_ORBIT_SPEED: Float = 10.0f
         const val DEFAULT_ORBIT_SPEED: Float = 1.0f
+
+        // Revision 2912
+        const val MIN_EARTH_MOON_SCALE_PERCENT: Int = 30
+        const val MAX_EARTH_MOON_SCALE_PERCENT: Int = 260
+        const val DEFAULT_EARTH_MOON_SCALE_PERCENT: Int = 120
 
         private fun clampFinite(value: Float, min: Float, max: Float, fallback: Float): Float =
             if (value.isFinite()) value.coerceIn(min, max) else fallback

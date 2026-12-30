@@ -1,5 +1,6 @@
 package com.ecosystem.earthwallpaper.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.ecosystem.earthwallpaper.R
 import com.ecosystem.earthwallpaper.clouds.ProCloudStatus
 import com.ecosystem.earthwallpaper.settings.CloudMode
+import com.ecosystem.earthwallpaper.settings.LightningFlashSizePreset
+import com.ecosystem.earthwallpaper.settings.LightningIntensityPreset
 import com.ecosystem.earthwallpaper.settings.ProCloudSource
 import com.ecosystem.earthwallpaper.settings.WallpaperConfig
 import com.ecosystem.earthwallpaper.ui.theme.SettingsPlateShape
@@ -44,6 +48,20 @@ internal fun cloudModeLabel(mode: CloudMode): String = when (mode) {
     CloudMode.BASIC_PROCEDURAL -> stringResource(R.string.cloud_mode_basic)
     CloudMode.PRO_SATELLITE -> stringResource(R.string.cloud_mode_pro)
     CloudMode.OFF -> stringResource(R.string.cloud_mode_off)
+}
+
+@Composable
+internal fun lightningIntensityLabel(preset: LightningIntensityPreset): String = when (preset) {
+    LightningIntensityPreset.LOW -> stringResource(R.string.lightning_intensity_low)
+    LightningIntensityPreset.MEDIUM -> stringResource(R.string.lightning_intensity_medium)
+    LightningIntensityPreset.HIGH -> stringResource(R.string.lightning_intensity_high)
+}
+
+@Composable
+internal fun lightningSizeLabel(preset: LightningFlashSizePreset): String = when (preset) {
+    LightningFlashSizePreset.SMALL -> stringResource(R.string.lightning_size_small)
+    LightningFlashSizePreset.MEDIUM -> stringResource(R.string.lightning_size_medium)
+    LightningFlashSizePreset.LARGE -> stringResource(R.string.lightning_size_large)
 }
 
 /** Section 3: cloud mode, coverage/speed/shadows, Pro source and the Pro status card. */
@@ -59,6 +77,14 @@ internal fun CloudSettingsSection(
     onRefreshProClouds: () -> Unit,
     onGrantProCloudConsent: () -> Unit,
     onRevokeProCloudConsent: () -> Unit,
+    onCloudDynamicsChange: (Boolean) -> Unit = {},
+    onCloudStormCloudsChange: (Boolean) -> Unit = {},
+    onCloudLightningChange: (Boolean) -> Unit = {},
+    onCloudLightningIntensityChange: (LightningIntensityPreset) -> Unit = {},
+    onCloudLightningSizeChange: (LightningFlashSizePreset) -> Unit = {},
+    onCloudLightningBranchingChange: (Boolean) -> Unit = {},
+    onCloudLightningCloudGlowChange: (Boolean) -> Unit = {},
+    onCloudLightningFallbackRandomChange: (Boolean) -> Unit = {},
 ) {
     var showConsentDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -116,6 +142,80 @@ internal fun CloudSettingsSection(
                 checked = config.cloudShadowsEnabled,
                 onCheckedChange = onCloudShadowsChange,
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchSettingRow(
+                title = stringResource(R.string.label_cloud_dynamics),
+                description = stringResource(R.string.desc_cloud_dynamics),
+                checked = config.cloudDynamicsEnabled,
+                onCheckedChange = onCloudDynamicsChange,
+                showNewBadge = true,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchSettingRow(
+                title = stringResource(R.string.label_cloud_storm_clouds),
+                description = stringResource(R.string.desc_cloud_storm_clouds),
+                checked = config.cloudStormCloudsEnabled,
+                onCheckedChange = onCloudStormCloudsChange,
+                showNewBadge = true,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchSettingRow(
+                title = stringResource(R.string.label_cloud_lightning),
+                description = stringResource(R.string.desc_cloud_lightning),
+                checked = config.cloudLightningEnabled,
+                onCheckedChange = onCloudLightningChange,
+                showNewBadge = true,
+            )
+            AnimatedVisibility(visible = config.cloudLightningEnabled) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_cloud_lightning_intensity),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SegmentedChoiceRow(
+                        options = LightningIntensityPreset.entries.toList(),
+                        selected = config.cloudLightningIntensityPreset,
+                        label = { preset -> lightningIntensityLabel(preset) },
+                        onSelect = onCloudLightningIntensityChange,
+                    )
+                    Text(
+                        text = stringResource(R.string.label_cloud_lightning_size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SegmentedChoiceRow(
+                        options = LightningFlashSizePreset.entries.toList(),
+                        selected = config.cloudLightningSizePreset,
+                        label = { preset -> lightningSizeLabel(preset) },
+                        onSelect = onCloudLightningSizeChange,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SwitchSettingRow(
+                        title = stringResource(R.string.label_cloud_lightning_branching),
+                        description = stringResource(R.string.desc_cloud_lightning_branching),
+                        checked = config.cloudLightningBranchingEnabled,
+                        onCheckedChange = onCloudLightningBranchingChange,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SwitchSettingRow(
+                        title = stringResource(R.string.label_cloud_lightning_cloud_glow),
+                        description = stringResource(R.string.desc_cloud_lightning_cloud_glow),
+                        checked = config.cloudLightningCloudGlowEnabled,
+                        onCheckedChange = onCloudLightningCloudGlowChange,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SwitchSettingRow(
+                        title = stringResource(R.string.label_cloud_lightning_fallback_random),
+                        description = stringResource(R.string.desc_cloud_lightning_fallback_random),
+                        checked = config.cloudLightningFallbackRandomEnabled,
+                        onCheckedChange = onCloudLightningFallbackRandomChange,
+                    )
+                }
+            }
         }
 
         if (config.cloudMode == CloudMode.PRO_SATELLITE) {

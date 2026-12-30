@@ -8,6 +8,7 @@ import com.ecosystem.earthwallpaper.model.GlTextureBundle
 import com.ecosystem.earthwallpaper.model.StarCatalogProvider
 import com.ecosystem.earthwallpaper.model.WallpaperFrameContext
 import com.ecosystem.earthwallpaper.settings.MoonOrbitScale
+import kotlin.math.abs
 
 /**
  * Mode 3 (`WallpaperMode.EARTH_MOON_SPACE`) composite renderer:
@@ -49,10 +50,14 @@ class CompositeEarthMoonRenderer(
     private var viewportWidth: Int = 0
     private var viewportHeight: Int = 0
 
-    private val poseState = EarthCompositeGeometry.SmoothedPoseState()
+    private val poseState = EarthCompositeGeometry.SmoothedPoseState(
+        maxScale = EarthCompositeGeometry.MAX_EARTH_MOON_SCALE,
+    )
     private var lastFrameNanos: Long = 0L
+    private var appliedFovDeg: Double = Double.NaN
 
     private val projectionMatrix = FloatArray(16)
+    private val skyProjectionMatrix = FloatArray(16)
     private val earthMoonProjectionMatrix = FloatArray(16)
     private val viewMatrix = FloatArray(16)
     private val skyViewMatrix = FloatArray(16)
@@ -83,12 +88,22 @@ class CompositeEarthMoonRenderer(
         if (width <= 0 || height <= 0) {
             viewportWidth = 0
             viewportHeight = 0
+            appliedFovDeg = Double.NaN
             return
         }
         viewportWidth = width
         viewportHeight = height
+        appliedFovDeg = Double.NaN
         earthRenderer.onSurfaceChanged(width, height)
         backgroundSkyRenderer.onSurfaceChanged(width, height)
+        EarthRenderer.computeAdaptivePerspective(
+            outProjection = skyProjectionMatrix,
+            width = width,
+            height = height,
+            minAxisFovDeg = COMPOSITE_MIN_AXIS_FOV_DEG,
+            nearPlane = NEAR_PLANE,
+            farPlane = FAR_PLANE,
+        )
         EarthRenderer.computeAdaptivePerspective(
             outProjection = projectionMatrix,
             width = width,
@@ -109,7 +124,7 @@ class CompositeEarthMoonRenderer(
 
         val config = frame.config
         poseState.update(
-            targetScale = config.effectiveEarthScalePercent() / 100f,
+            targetScale = config.effectiveEarthMoonScalePercent() / 100f,
             targetOffsetX = config.earthOffsetX,
             targetOffsetY = config.earthOffsetY,
             dtSec = consumeFrameDtSec(),
@@ -122,25 +137,43 @@ class CompositeEarthMoonRenderer(
             MoonOrbitScale.SCENIC -> CAMERA_DISTANCE_SCENIC
             MoonOrbitScale.TRUE_SCALE -> CAMERA_DISTANCE_TRUE_SCALE
         }
-        val cameraDistance = EarthCompositeGeometry.computeCameraDistance(
+        val optics = EarthCompositeGeometry.computeCompositeOptics(
             scale = poseState.currentScale,
             safeZoom = safeZoom,
             lockScale = lockScale,
             baseDistance = baseDistance,
+            baseFovDeg = COMPOSITE_MIN_AXIS_FOV_DEG,
         )
+        if (!appliedFovDeg.isFinite() || abs(optics.minAxisFovDeg - appliedFovDeg) > 1e-3) {
+            EarthRenderer.computeAdaptivePerspective(
+                outProjection = projectionMatrix,
+                width = viewportWidth,
+                height = viewportHeight,
+                minAxisFovDeg = optics.minAxisFovDeg,
+                nearPlane = NEAR_PLANE,
+                farPlane = FAR_PLANE,
+            )
+            appliedFovDeg = optics.minAxisFovDeg
+        }
         val lockOffsetY = EarthRenderer.computeLockScreenOffsetY(
             isLockScreen = frame.isLockScreen,
             width = viewportWidth,
             height = viewportHeight,
         )
+        val scaledLockOffsetY = EarthCompositeGeometry.scaleLockOffsetForOptics(
+            baseLockOffsetY = lockOffsetY,
+            optics = optics,
+            baseDistance = baseDistance,
+            baseFovDeg = COMPOSITE_MIN_AXIS_FOV_DEG,
+        )
 
         EarthRenderer.setOrbitLookAt(
             outView = viewMatrix,
             outCameraPos = cameraPos,
-            distance = cameraDistance,
+            distance = optics.cameraDistance,
             pitchDeg = EarthRenderer.computeObserverCameraPitchDeg(frame),
             orbitLonDeg = EarthRenderer.computeCameraOrbitLonDeg(parallax),
-            lockOffsetY = lockOffsetY,
+            lockOffsetY = scaledLockOffsetY,
         )
         EarthCompositeGeometry.applyFrustumShift(
             baseProjection = projectionMatrix,
@@ -150,18 +183,18 @@ class CompositeEarthMoonRenderer(
         )
         Matrix.multiplyMM(viewProjMatrix, 0, earthMoonProjectionMatrix, 0, viewMatrix, 0)
 
-        // 1. Equatorial starfield + Milky Way + Wow-layer backdrop (depth write OFF), 0.28x parallax
+        // 1. Equatorial starfield + Milky Way + Wow-layer backdrop (depth write OFF), 0.28x parallax, fixed 46 deg FOV
         EarthRenderer.setOrbitLookAt(
             outView = skyViewMatrix,
             outCameraPos = skyCameraPos,
-            distance = cameraDistance,
+            distance = optics.cameraDistance,
             pitchDeg = EarthCompositeGeometry.computeSkyPitchDeg(frame),
             orbitLonDeg = EarthCompositeGeometry.computeSkyOrbitLonDeg(parallax),
             lockOffsetY = lockOffsetY,
         )
         backgroundSkyRenderer.drawSkyBackground(
             frame = frame,
-            externalProjectionMatrix = projectionMatrix,
+            externalProjectionMatrix = skyProjectionMatrix,
             externalViewMatrix = skyViewMatrix,
         )
 
@@ -187,6 +220,7 @@ class CompositeEarthMoonRenderer(
         moonRenderer.release(contextLost)
         poseState.reset()
         lastFrameNanos = 0L
+        appliedFovDeg = Double.NaN
     }
 
     override fun release(contextLost: Boolean) {
@@ -194,6 +228,7 @@ class CompositeEarthMoonRenderer(
         moonRenderer.release(contextLost)
         poseState.reset()
         lastFrameNanos = 0L
+        appliedFovDeg = Double.NaN
         if (ownsEarthRenderer) {
             earthRenderer.release(contextLost)
         }

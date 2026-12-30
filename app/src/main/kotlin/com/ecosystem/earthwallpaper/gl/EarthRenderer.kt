@@ -4,6 +4,7 @@ import android.content.Context
 import android.opengl.GLES30
 import android.opengl.Matrix
 import com.ecosystem.earthwallpaper.clouds.CloudStateSource
+import com.ecosystem.earthwallpaper.clouds.LightningSystem
 import com.ecosystem.earthwallpaper.clouds.NoOpCloudStateSource
 import com.ecosystem.earthwallpaper.model.CameraParallaxState
 import com.ecosystem.earthwallpaper.model.CelestialFrameState
@@ -26,9 +27,11 @@ class EarthRenderer(
     private val cloudLayerSuiteFactory: CloudLayerSuiteFactory = NoOpCloudLayerSuiteFactory,
     private val skyBackdrop: SkyBackgroundBackdrop? = null,
     private val orbitalOverlayLayer: OrbitalOverlayLayer? = null,
+    private val lightningSimulation: LightningSimulation = LightningSystem(),
 ) : SceneRenderer {
 
     private val appContext: Context = context.applicationContext
+    private val lightningRenderer = LightningRenderer(appContext)
 
     private var sphereMesh: SphereMesh? = null
     private var earthProgram: ShaderProgram? = null
@@ -257,6 +260,28 @@ class EarthRenderer(
         val shaderMode = shadowBinding?.shaderMode ?: EarthCloudUniforms.SHADER_MODE_OFF
         val shadowsEnabled = frame.config.cloudShadowsEnabled && shaderMode != EarthCloudUniforms.SHADER_MODE_OFF
 
+        if (activeCloudLayer != null && frame.config.cloudLightningEnabled) {
+            lightningSimulation.update(
+                frame = frame,
+                cloudShaderMode = shaderMode,
+                cloudCoverage = shadowBinding?.coverage ?: cloudCoverageOf(frame.config),
+                cloudMorphTimeSec = shadowBinding?.morphTimeSec ?: 0f,
+                cloudDriftRad = cloudDriftRad,
+                cloudDynamicsEnabled = shadowBinding?.dynamicsEnabled == true,
+                satelliteSnapshot = cloudStateSource.latestSnapshot(),
+                earthModelMatrix = earthModelMatrix,
+                sunX = sunX,
+                sunY = sunY,
+                sunZ = sunZ,
+                camX = camX,
+                camY = camY,
+                camZ = camZ,
+            )
+        } else {
+            lightningSimulation.reset()
+        }
+        val lightningFeed = lightningSimulation.gpuFeed
+
         // Rebind units 0..3 after prepareShadowBinding, which may have touched GL_TEXTURE0 for uploads.
         bindTextures(bundle)
 
@@ -280,6 +305,24 @@ class EarthRenderer(
         earthProg.setFloat(EarthCloudUniforms.U_CLOUD_DRIFT_RAD, cloudDriftRad)
         earthProg.setInt(EarthCloudUniforms.U_CLOUD_SHADER_MODE, shaderMode)
         earthProg.setInt(EarthCloudUniforms.U_CLOUD_SHADOW_ENABLED, if (shadowsEnabled) 1 else 0)
+        earthProg.setInt(
+            EarthCloudUniforms.U_CLOUD_DYNAMICS_ENABLED,
+            if (shadowBinding?.dynamicsEnabled == true) 1 else 0,
+        )
+        val lightningCount = lightningFeed.count.coerceIn(0, lightningFeed.maxLights)
+        earthProg.setInt(EarthCloudUniforms.U_LIGHTNING_COUNT, lightningCount)
+        if (lightningCount > 0) {
+            earthProg.setVec4Array(
+                EarthCloudUniforms.U_LIGHTNING_POS_RADIUS,
+                lightningCount,
+                lightningFeed.posRadiusVec4,
+            )
+            earthProg.setVec4Array(
+                EarthCloudUniforms.U_LIGHTNING_INTENSITY,
+                lightningCount,
+                lightningFeed.intensityVec4,
+            )
+        }
         if (shadowBinding != null) {
             earthProg.setFloat(EarthCloudUniforms.U_CLOUD_COVERAGE, shadowBinding.coverage)
             earthProg.setFloat(EarthCloudUniforms.U_CLOUD_MORPH_TIME, shadowBinding.morphTimeSec)
@@ -287,6 +330,7 @@ class EarthRenderer(
             earthProg.setInt(EarthCloudUniforms.U_SAT_CLOUD_PREV_TEX, shadowBinding.texPrevUnit)
             earthProg.setInt(EarthCloudUniforms.U_SAT_CLOUD_CURR_TEX, shadowBinding.texCurrUnit)
             earthProg.setFloat(EarthCloudUniforms.U_CLOUD_CROSSFADE_ALPHA, shadowBinding.crossfadeAlpha)
+            earthProg.setFloat(EarthCloudUniforms.U_CLOUD_FLOW_PHASE, shadowBinding.flowPhase)
         }
         mesh.draw()
 
@@ -313,6 +357,7 @@ class EarthRenderer(
             GLES30.glEnable(GLES30.GL_BLEND)
             GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
+            activeCloudLayer.setLightningFeed(lightningFeed)
             activeCloudLayer.drawCloudShell(
                 frame = frame,
                 mesh = mesh,
@@ -324,6 +369,20 @@ class EarthRenderer(
                 camX = camX,
                 camY = camY,
                 camZ = camZ,
+            )
+        }
+
+        // Pass 2.5: Discrete additive billboard lightning flashes (depth test ON, depth write OFF)
+        if (activeCloudLayer != null &&
+            frame.config.cloudLightningEnabled &&
+            lightningSimulation.activeEventCount > 0
+        ) {
+            lightningRenderer.draw(
+                viewProjMatrix = viewProjMatrix,
+                camX = camX,
+                camY = camY,
+                camZ = camZ,
+                simulation = lightningSimulation,
             )
         }
 
@@ -379,7 +438,11 @@ class EarthRenderer(
      * even while the engine is paused behind `SettingsActivity`.
      */
     fun onConfigChangedOnGlThread(newConfig: WallpaperConfig) {
-        if (effectiveCloudMode(newConfig) != CloudMode.PRO_SATELLITE) releaseSatelliteLayerIfResident()
+        val mode = effectiveCloudMode(newConfig)
+        if (mode != CloudMode.PRO_SATELLITE) releaseSatelliteLayerIfResident()
+        if (!newConfig.cloudLightningEnabled || mode == CloudMode.OFF) {
+            lightningSimulation.reset()
+        }
         orbitalOverlayLayer?.onConfigChangedOnGlThread(newConfig)
     }
 
@@ -405,6 +468,7 @@ class EarthRenderer(
             suite.satellite.release(contextLost = false)
         }
         satelliteMayHoldVram = false
+        lightningSimulation.reset()
         orbitalOverlayLayer?.release(contextLost = false)
         releaseSkyBackdrop()
     }
@@ -424,6 +488,9 @@ class EarthRenderer(
         }
         cloudSuite = null
         satelliteMayHoldVram = false
+
+        lightningRenderer.release(contextLost)
+        lightningSimulation.reset()
 
         skyBackdrop?.release(contextLost)
         skyBackdropActive = false
@@ -568,8 +635,25 @@ class EarthRenderer(
             } else {
                 2.0 * atan(minHalfFovTan / aspect.coerceAtLeast(0.25f).toDouble())
             }
-            val fovyDeg = Math.toDegrees(fovyRad).toFloat().coerceIn(24.0f, 118.0f)
-            Matrix.perspectiveM(outProjection, 0, fovyDeg, aspect, nearPlane, farPlane)
+            val fovyDeg = Math.toDegrees(fovyRad).toFloat().coerceIn(16.0f, 118.0f)
+            val f = 1.0f / tan(fovyDeg.toDouble() * (Math.PI / 360.0)).toFloat()
+            val rangeReciprocal = 1.0f / (nearPlane - farPlane)
+            outProjection[0] = f / aspect
+            outProjection[1] = 0.0f
+            outProjection[2] = 0.0f
+            outProjection[3] = 0.0f
+            outProjection[4] = 0.0f
+            outProjection[5] = f
+            outProjection[6] = 0.0f
+            outProjection[7] = 0.0f
+            outProjection[8] = 0.0f
+            outProjection[9] = 0.0f
+            outProjection[10] = (farPlane + nearPlane) * rangeReciprocal
+            outProjection[11] = -1.0f
+            outProjection[12] = 0.0f
+            outProjection[13] = 0.0f
+            outProjection[14] = 2.0f * farPlane * nearPlane * rangeReciprocal
+            outProjection[15] = 0.0f
         }
 
         private fun sanitizeFinite(value: Float, default: Float = 0.0f): Float =

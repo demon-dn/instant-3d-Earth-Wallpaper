@@ -17,6 +17,8 @@ import com.ecosystem.earthwallpaper.settings.CloudMode
 import com.ecosystem.earthwallpaper.settings.CloudQuality
 import com.ecosystem.earthwallpaper.settings.EarthPositionPreset
 import com.ecosystem.earthwallpaper.settings.FpsTarget
+import com.ecosystem.earthwallpaper.settings.LightningFlashSizePreset
+import com.ecosystem.earthwallpaper.settings.LightningIntensityPreset
 import com.ecosystem.earthwallpaper.settings.MoonOrbitScale
 import com.ecosystem.earthwallpaper.settings.OrbitStationSizePreset
 import com.ecosystem.earthwallpaper.settings.ProCloudSource
@@ -231,6 +233,49 @@ class SettingsViewModel(
 
     fun restoreEarthCloudAutoScale() {
         updateConfig { it.copy(earthCloudAutoScaleEnabled = true) }
+    }
+
+    fun setCloudDynamicsEnabled(enabled: Boolean) {
+        updateConfig { it.copy(cloudDynamicsEnabled = enabled) }
+    }
+
+    fun setCloudStormCloudsEnabled(enabled: Boolean) {
+        updateConfig { it.copy(cloudStormCloudsEnabled = enabled) }
+    }
+
+    fun setCloudLightningEnabled(enabled: Boolean) {
+        updateConfig { it.copy(cloudLightningEnabled = enabled) }
+    }
+
+    fun setCloudLightningIntensityPreset(preset: LightningIntensityPreset) {
+        updateConfig { it.copy(cloudLightningIntensityPreset = preset) }
+    }
+
+    fun setCloudLightningSizePreset(preset: LightningFlashSizePreset) {
+        updateConfig { it.copy(cloudLightningSizePreset = preset) }
+    }
+
+    fun setCloudLightningBranchingEnabled(enabled: Boolean) {
+        updateConfig { it.copy(cloudLightningBranchingEnabled = enabled) }
+    }
+
+    fun setCloudLightningCloudGlowEnabled(enabled: Boolean) {
+        updateConfig { it.copy(cloudLightningCloudGlowEnabled = enabled) }
+    }
+
+    fun setCloudLightningFallbackRandomEnabled(enabled: Boolean) {
+        updateConfig { it.copy(cloudLightningFallbackRandomEnabled = enabled) }
+    }
+
+    fun setEarthMoonScalePercent(percent: Int) {
+        updateConfig {
+            it.copy(
+                earthMoonScalePercent = percent.coerceIn(
+                    WallpaperConfig.MIN_EARTH_MOON_SCALE_PERCENT,
+                    WallpaperConfig.MAX_EARTH_MOON_SCALE_PERCENT,
+                ),
+            )
+        }
     }
 
     fun setEarthPositionPreset(preset: EarthPositionPreset) {

@@ -3,8 +3,8 @@
 **Приложение:** Instant 3D Earth Live Wallpaper (`com.ecosystem.earthwallpaper`)  
 **Разработчик:** DemonDN ([github.com/demon-dn](https://github.com/demon-dn))
 **Репозиторий:** [github.com/demon-dn/instant-3d-Earth-Wallpaper](https://github.com/demon-dn/instant-3d-Earth-Wallpaper)
-**Дата вступления в силу:** 28 декабря 2026 г.
-**Версия приложения:** 1.0.0 (`versionCode = 6`)
+**Дата вступления в силу:** 29 декабря 2026 г.
+**Версия приложения:** 1.1.0 (`versionCode = 9`)
 
 ---
 
@@ -37,7 +37,7 @@
   2. `https://gibs.earthdata.nasa.gov` (резервный источник NASA EOSDIS GIBS, слой `MODIS_Terra_Cloud_Fraction_Day`);
   3. `https://mars.nasa.gov` (опциональное обновление позиций `Curiosity` и `Perseverance` через публичный GeoJSON NASA/JPL MMGIS, не чаще 1 раза в 24 часа только при видимых обоях в режиме «Марс»);
   4. `https://celestrak.org` (опциональное обновление публичных орбитальных элементов TLE станций МКС и «Тяньгун» через Celestrak GP, не чаще 1 раза в 12 часов только при видимых обоях в режимах Земли после явного согласия пользователя; геолокация и персональные данные не отправляются).
-- **Кэширование и данные:** загруженные изображения сохраняются локально в `cacheDir/clouds` с проверкой `ETag` / `Last-Modified`, а обновления марсоходов и TLE станций — локально в `filesDir`. Приложение не отправляет на эти серверы координаты пользователя, рекламные идентификаторы или иные персональные данные. Сторонние серверы могут обрабатывать техническую информацию сетевого запроса (IP-адрес) в рамках стандартного протокола HTTPS.
+- **Кэширование и данные:** загруженные изображения сохраняются локально в `cacheDir/clouds` с проверкой `ETag` / `Last-Modified`, а обновления марсоходов и TLE станций — локально в `filesDir`. Новые функции версии `1.1.0` («Динамика облаков», «Грозовые облака», дискретная система «Молнии на ночной стороне» и оптический телезум «Земля + Луна» `30–260 %`) вычисляются строго локально на CPU/GPU смартфона (переиспользуя уже загруженный локальный облачный кэш) и **не создают никаких дополнительных сетевых запросов** (`0` байт дополнительного трафика). Приложение не отправляет на внешние серверы координаты пользователя, рекламные идентификаторы или иные персональные данные. Сторонние серверы могут обрабатывать техническую информацию сетевого запроса (IP-адрес) в рамках стандартного протокола HTTPS.
 
 ## 3. Хранение и удаление данных
 
@@ -68,6 +68,6 @@
 
 - **Zero ads, trackers, analytics, or developer servers.**
 - **`ACCESS_COARSE_LOCATION` (optional, one-shot):** requested only when the user taps *Detect once* in Settings. Coordinates are rounded to `0.05°`, stored locally in `AndroidX DataStore` to orient the Earth and starfield, never polled in the background, and never sent over the network.
-- **`INTERNET` (optional, HTTPS only, opt-in):** disabled by default (`0` bytes transmitted out of the box without explicit user consent). Activated only after explicit user consent for: (1–2) *Pro satellite clouds* (`https://clouds.matteason.co.uk`, `https://gibs.earthdata.nasa.gov`), (3) *Mars rover online sync* (`https://mars.nasa.gov` MMGIS GeoJSON, max once per `24h` while Mars wallpaper is visible), or (4) *Orbital station TLE sync* (`https://celestrak.org` Celestrak GP public TLEs for ISS & Tiangong, `<= 1` request per `12h` only while an Earth-mode wallpaper is visible and after explicit user consent), all with local `ETag` / `Last-Modified` caching. Zero location data, device identifiers, or personal data are sent.
+- **`INTERNET` (optional, HTTPS only, opt-in):** disabled by default (`0` bytes transmitted out of the box without explicit user consent; `v1.1.0` Cloud Dynamics, Storm Clouds, discrete Night-Side Lightning reusing the existing local cloud cache, and `30–260%` Earth+Moon telephoto run 100% locally on the device CPU/GPU with zero extra network requests). Activated only after explicit user consent for: (1–2) *Pro satellite clouds* (`https://clouds.matteason.co.uk`, `https://gibs.earthdata.nasa.gov`), (3) *Mars rover online sync* (`https://mars.nasa.gov` MMGIS GeoJSON, max once per `24h` while Mars wallpaper is visible), or (4) *Orbital station TLE sync* (`https://celestrak.org` Celestrak GP public TLEs for ISS & Tiangong, `<= 1` request per `12h` only while an Earth-mode wallpaper is visible and after explicit user consent), all with local `ETag` / `Last-Modified` caching. Zero location data, device identifiers, or personal data are sent.
 - **Data deletion:** reset inside the app or clear app storage in Android settings.
 - **Contact:** [https://github.com/demon-dn](https://github.com/demon-dn) | [GitHub Issues](https://github.com/demon-dn/instant-3d-Earth-Wallpaper/issues)

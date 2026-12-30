@@ -97,6 +97,8 @@ import com.ecosystem.earthwallpaper.settings.CloudMode
 import com.ecosystem.earthwallpaper.settings.CloudQuality
 import com.ecosystem.earthwallpaper.settings.EarthPositionPreset
 import com.ecosystem.earthwallpaper.settings.FpsTarget
+import com.ecosystem.earthwallpaper.settings.LightningFlashSizePreset
+import com.ecosystem.earthwallpaper.settings.LightningIntensityPreset
 import com.ecosystem.earthwallpaper.settings.MoonOrbitScale
 import com.ecosystem.earthwallpaper.settings.OrbitStationSizePreset
 import com.ecosystem.earthwallpaper.settings.ProCloudSource
@@ -200,6 +202,15 @@ fun SettingsScreen(
     onGrantProCloudConsent: () -> Unit = {},
     onRevokeProCloudConsent: () -> Unit = {},
     onEarthScaleChange: (Int) -> Unit = {},
+    onEarthMoonScaleChange: (Int) -> Unit = {},
+    onCloudDynamicsChange: (Boolean) -> Unit = {},
+    onCloudStormCloudsChange: (Boolean) -> Unit = {},
+    onCloudLightningChange: (Boolean) -> Unit = {},
+    onCloudLightningIntensityChange: (LightningIntensityPreset) -> Unit = {},
+    onCloudLightningSizeChange: (LightningFlashSizePreset) -> Unit = {},
+    onCloudLightningBranchingChange: (Boolean) -> Unit = {},
+    onCloudLightningCloudGlowChange: (Boolean) -> Unit = {},
+    onCloudLightningFallbackRandomChange: (Boolean) -> Unit = {},
     onRestoreEarthAutoScale: () -> Unit = {},
     onEarthPositionPresetChange: (EarthPositionPreset) -> Unit = {},
     onEarthOffsetXChange: (Float) -> Unit = {},
@@ -342,6 +353,7 @@ fun SettingsScreen(
                         EarthAndMoonSection(
                             config = config,
                             onEarthScaleChange = onEarthScaleChange,
+                            onEarthMoonScaleChange = onEarthMoonScaleChange,
                             onRestoreEarthAutoScale = onRestoreEarthAutoScale,
                             onEarthPositionPresetChange = onEarthPositionPresetChange,
                             onEarthOffsetXChange = onEarthOffsetXChange,
@@ -361,6 +373,14 @@ fun SettingsScreen(
                             onCloudCoverageChange = onCloudCoverageChange,
                             onCloudSpeedChange = onCloudSpeedChange,
                             onCloudShadowsChange = onCloudShadowsChange,
+                            onCloudDynamicsChange = onCloudDynamicsChange,
+                            onCloudStormCloudsChange = onCloudStormCloudsChange,
+                            onCloudLightningChange = onCloudLightningChange,
+                            onCloudLightningIntensityChange = onCloudLightningIntensityChange,
+                            onCloudLightningSizeChange = onCloudLightningSizeChange,
+                            onCloudLightningBranchingChange = onCloudLightningBranchingChange,
+                            onCloudLightningCloudGlowChange = onCloudLightningCloudGlowChange,
+                            onCloudLightningFallbackRandomChange = onCloudLightningFallbackRandomChange,
                             onProCloudSourceChange = onProCloudSourceChange,
                             onRefreshProClouds = onRefreshProClouds,
                             onGrantProCloudConsent = onGrantProCloudConsent,
@@ -561,8 +581,13 @@ private fun StickyPreviewPane(
             } else {
                 val earthVisible = config.wallpaperMode != WallpaperMode.STARRY_SKY
                 val cloudLabel = cloudModeLabel(config.cloudMode)
-                val scalePercent = config.effectiveEarthScalePercent()
-                val scaleAuto = config.cloudMode != CloudMode.OFF && config.earthCloudAutoScaleEnabled
+                val isEarthMoon = config.wallpaperMode == WallpaperMode.EARTH_MOON_SPACE
+                val scalePercent = if (isEarthMoon) {
+                    config.effectiveEarthMoonScalePercent()
+                } else {
+                    config.effectiveEarthScalePercent()
+                }
+                val scaleAuto = !isEarthMoon && config.cloudMode != CloudMode.OFF && config.earthCloudAutoScaleEnabled
                 val starsText = if (config.wallpaperMode == WallpaperMode.EARTH) {
                     stringResource(R.string.summary_stars_off)
                 } else {
@@ -718,6 +743,7 @@ private fun ModeGridButton(
 private fun EarthAndMoonSection(
     config: WallpaperConfig,
     onEarthScaleChange: (Int) -> Unit,
+    onEarthMoonScaleChange: (Int) -> Unit,
     onRestoreEarthAutoScale: () -> Unit,
     onEarthPositionPresetChange: (EarthPositionPreset) -> Unit,
     onEarthOffsetXChange: (Float) -> Unit,
@@ -737,6 +763,20 @@ private fun EarthAndMoonSection(
     var offsetsExpanded by rememberSaveable { mutableStateOf(false) }
 
     SectionCard(title = stringResource(R.string.section_earth_moon_title)) {
+        if (config.wallpaperMode == WallpaperMode.EARTH_MOON_SPACE) {
+            val moonModeScale = config.effectiveEarthMoonScalePercent()
+            SettingSlider(
+                label = stringResource(R.string.label_earth_moon_scale),
+                valueText = stringResource(R.string.earth_scale_value, moonModeScale),
+                value = moonModeScale.toFloat(),
+                valueRange = WallpaperConfig.MIN_EARTH_MOON_SCALE_PERCENT.toFloat()..
+                    WallpaperConfig.MAX_EARTH_MOON_SCALE_PERCENT.toFloat(),
+                step = 1f,
+                onValueChange = { onEarthMoonScaleChange(it.roundToInt()) },
+                showNewBadge = true,
+            )
+            InfoTile(text = stringResource(R.string.earth_moon_scale_hint))
+        } else {
         SettingSlider(
             label = stringResource(R.string.label_earth_scale),
             valueText = stringResource(R.string.earth_scale_value, effectiveScale),
@@ -778,6 +818,7 @@ private fun EarthAndMoonSection(
         }
         if (cloudsOn) {
             InfoTile(text = stringResource(R.string.earth_scale_cloud_hint))
+        }
         }
 
         HorizontalDivider(color = colors.outlineVariant)
@@ -2126,12 +2167,31 @@ private fun StatusBadge(
 }
 
 @Composable
+internal fun NewFeatureBadge(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Text(
+            text = stringResource(R.string.badge_new),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
 internal fun SwitchSettingRow(
     title: String,
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
+    showNewBadge: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -2152,11 +2212,18 @@ internal fun SwitchSettingRow(
                 .padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (showNewBadge) NewFeatureBadge()
+            }
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
@@ -2177,6 +2244,7 @@ internal fun SettingSlider(
     step: Float,
     onValueChange: (Float) -> Unit,
     valueColor: Color = Color.Unspecified,
+    showNewBadge: Boolean = false,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -2184,14 +2252,21 @@ internal fun SettingSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 8.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (showNewBadge) NewFeatureBadge()
+            }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = RoundedCornerShape(10.dp),

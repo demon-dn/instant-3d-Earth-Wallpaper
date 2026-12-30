@@ -12,6 +12,11 @@ uniform float uCloudDriftRad;
 uniform float uMorphTime;
 uniform float uCloudCoverage;
 uniform int uOctaves;
+uniform int uCloudDynamicsEnabled;
+uniform int uCloudStormsEnabled;
+uniform int uLightningCount;
+uniform vec4 uLightningPosRadius[8];
+uniform vec4 uLightningIntensity[8];
 
 out vec4 fragColor;
 
@@ -105,7 +110,41 @@ float coverageDensity(float field, float coverage) {
     return smoothstep(threshold - 0.18, threshold + 0.26, field);
 }
 
+vec3 applyProceduralSwirl(vec3 p, float morphTime) {
+    if (uCloudDynamicsEnabled == 0) return p;
+    float polarMask = sqrt(max(1.0 - p.y * p.y, 0.0));
+    float wave = sin(p.x * 5.0 + morphTime * 1.4) * cos(p.z * 5.0 - morphTime * 1.1);
+    float ang = 0.14 * wave * polarMask;
+    float c = cos(ang);
+    float s = sin(ang);
+    return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+}
+
 // ---- End of shared cloud noise block ----
+
+// ---- Shared discrete lightning block: keep byte-identical across earth/clouds shaders ----
+
+float discreteLightningGlow(vec3 worldDir, int useCloudChannel) {
+    if (uLightningCount <= 0) return 0.0;
+    float glow = 0.0;
+    for (int i = 0; i < 8; ++i) {
+        if (i >= uLightningCount) break;
+        vec4 inten = uLightningIntensity[i];
+        float chan = (useCloudChannel != 0) ? inten.y : inten.z;
+        float amp = inten.x * chan;
+        if (amp <= 0.001) continue;
+        vec4 pr = uLightningPosRadius[i];
+        vec3 diff = worldDir - pr.xyz;
+        float d2 = dot(diff, diff);
+        float r = max(pr.w, 0.01);
+        float r2 = r * r;
+        if (d2 > r2 * 9.0) continue;
+        glow += amp * exp(-d2 / r2);
+    }
+    return min(glow, 1.35);
+}
+
+// ---- End of shared discrete lightning block ----
 
 void main() {
     vec3 N = safeNormalize(vWorldNormal);
@@ -115,13 +154,14 @@ void main() {
     int octaves = clamp(uOctaves, 1, 6);
     int warpOct = max(2, octaves - 2);
 
-    vec3 p = cloudDriftRotate(vLocalDir, uCloudDriftRad);
+    vec3 p = applyProceduralSwirl(cloudDriftRotate(vLocalDir, uCloudDriftRad), uMorphTime);
     vec3 q = cloudWarp(p, uMorphTime, warpOct);
-    float density = coverageDensity(cloudField(p, q, octaves), uCloudCoverage);
+    float rawField = cloudField(p, q, octaves);
+    float density = coverageDensity(rawField, uCloudCoverage);
 
     // Volumetric self-shadowing: one cheap step toward the Sun reusing the warp vector.
     vec3 sunStepDir = safeNormalize(safeNormalize(vLocalDir) + safeNormalize(vLocalSunDir) * 0.035);
-    vec3 pSun = cloudDriftRotate(sunStepDir, uCloudDriftRad);
+    vec3 pSun = applyProceduralSwirl(cloudDriftRotate(sunStepDir, uCloudDriftRad), uMorphTime);
     float sunDensity = coverageDensity(cloudField(pSun, q, warpOct), uCloudCoverage);
     float selfShadow = mix(1.0, 0.55, sunDensity * smoothstep(0.0, 0.45, density));
 
@@ -132,15 +172,34 @@ void main() {
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     float limbFade = smoothstep(0.03, 0.22, ndv);
 
-    vec3 dayCloudColor = vec3(0.97, 0.98, 1.00) * (0.28 + 0.72 * clamp(NdotL + 0.12, 0.0, 1.0)) * selfShadow;
+    vec3 baseDayAlbedo = vec3(0.97, 0.98, 1.00);
     vec3 sunsetRimColor = vec3(1.00, 0.50, 0.22);
+    float rimStrength = 0.45;
+    if (uCloudStormsEnabled == 1) {
+        float stormLatMask = 1.0 - smoothstep(0.72, 0.92, abs(p.y));
+        float stormCluster = smoothstep(0.46, 0.74, q.x);
+        float stormCore = density * smoothstep(0.66, 0.88, rawField) * stormCluster * stormLatMask;
+        baseDayAlbedo = mix(baseDayAlbedo, vec3(0.58, 0.66, 0.79), stormCore * 0.44);
+        selfShadow = mix(selfShadow, selfShadow * 0.84, stormCore);
+        sunsetRimColor = mix(sunsetRimColor, vec3(0.92, 0.42, 0.52), stormCore * 0.45);
+        rimStrength = mix(0.45, 0.56, stormCore);
+    }
+
+    vec3 dayCloudColor = baseDayAlbedo * (0.28 + 0.72 * clamp(NdotL + 0.12, 0.0, 1.0)) * selfShadow;
     vec3 nightCloudColor = vec3(0.025, 0.038, 0.068);
 
     vec3 litCloud = mix(nightCloudColor, dayCloudColor, dayIllum);
-    litCloud += sunsetRimColor * (terminatorRim * 0.45);
+    litCloud += sunsetRimColor * (terminatorRim * rimStrength);
 
     float nightAlphaFade = mix(0.32, 0.92, smoothstep(-0.34, 0.08, NdotL));
     float alpha = clamp(density * nightAlphaFade * limbFade, 0.0, 1.0);
+
+    if (uLightningCount > 0 && NdotL < 0.06 && density > 0.14) {
+        float nightGate = 1.0 - smoothstep(-0.16, 0.06, NdotL);
+        float cloudGlow = discreteLightningGlow(N, 1) * nightGate * smoothstep(0.14, 0.78, density);
+        litCloud += vec3(0.60, 0.78, 1.00) * (cloudGlow * 0.92);
+        alpha = clamp(max(alpha, cloudGlow * 0.55 * limbFade), 0.0, 1.0);
+    }
 
     fragColor = vec4(litCloud, alpha);
 }

@@ -8,8 +8,10 @@ import com.ecosystem.earthwallpaper.settings.CloudMode
 import com.ecosystem.earthwallpaper.settings.SyncMode
 import com.ecosystem.earthwallpaper.settings.WallpaperConfig
 import kotlin.math.abs
+import kotlin.math.atan
 import kotlin.math.exp
 import kotlin.math.max
+import kotlin.math.tan
 
 /**
  * Pure (GL-free, JVM-testable) geometry of the Rev 0002 Earth composite: scale-driven camera
@@ -20,6 +22,9 @@ object EarthCompositeGeometry {
 
     const val EARTH_BASE_CAMERA_DISTANCE: Float = 3.40f
     const val MIN_CAMERA_DISTANCE: Float = 1.42f
+    const val COMPOSITE_MIN_CAMERA_DISTANCE: Float = 5.00f
+    const val COMPOSITE_MIN_TELEPHOTO_FOV_DEG: Double = 18.0
+    const val MAX_EARTH_MOON_SCALE: Float = WallpaperConfig.MAX_EARTH_MOON_SCALE_PERCENT / 100f
     const val MAX_NDC_CENTER_SHIFT: Float = 0.78f
     const val POSE_SMOOTHING_TAU_SEC: Float = 0.12f
     const val OPAQUE_EARTH_RADIUS: Float = 0.985f
@@ -36,6 +41,11 @@ object EarthCompositeGeometry {
     private const val MAX_TOTAL_CAMERA_PITCH_DEG: Float = 82.0f
     private const val MAX_ORBIT_YAW_DEG: Float = 45.0f
 
+    data class CompositeCameraOptics(
+        val cameraDistance: Float,
+        val minAxisFovDeg: Double,
+    )
+
     /** `d(s) = max(1.42, dBase / (s * safeZoom * lockScale))`; `s = 1.0` reproduces Phase 1 exactly. */
     fun computeCameraDistance(
         scale: Float,
@@ -47,6 +57,67 @@ object EarthCompositeGeometry {
         val zoom = if (safeZoom.isFinite() && safeZoom > 0.1f) safeZoom else 1.0f
         val lock = if (lockScale.isFinite() && lockScale > 0f) lockScale else 1.0f
         return max(MIN_CAMERA_DISTANCE, baseDistance / (s * zoom * lock))
+    }
+
+    /**
+     * Mode 3 (`EARTH_MOON_SPACE`) camera distance + smooth optical telephoto (`46 deg -> 18 deg`)
+     * once the target distance drops below [COMPOSITE_MIN_CAMERA_DISTANCE] (`5.00 R`), keeping near
+     * Moon transits (`<= 2.811 R`) safely ahead of `NEAR_PLANE` and unclipped inside the frame.
+     */
+    fun computeCompositeOptics(
+        scale: Float,
+        safeZoom: Float,
+        lockScale: Float,
+        baseDistance: Float,
+        baseFovDeg: Double,
+    ): CompositeCameraOptics {
+        val s = sanitizeScale(scale, MAX_EARTH_MOON_SCALE)
+        val zoom = if (safeZoom.isFinite() && safeZoom > 0.1f) safeZoom else 1.0f
+        val lock = if (lockScale.isFinite() && lockScale > 0f) lockScale else 1.0f
+        val safeBaseDist = if (baseDistance.isFinite() && baseDistance > 0f) {
+            baseDistance
+        } else {
+            COMPOSITE_MIN_CAMERA_DISTANCE
+        }
+        val safeBaseFov = if (baseFovDeg.isFinite() && baseFovDeg > COMPOSITE_MIN_TELEPHOTO_FOV_DEG) {
+            baseFovDeg
+        } else {
+            46.0
+        }
+        val rawD = safeBaseDist / (s * zoom * lock)
+        if (rawD >= COMPOSITE_MIN_CAMERA_DISTANCE) {
+            return CompositeCameraOptics(
+                cameraDistance = rawD,
+                minAxisFovDeg = safeBaseFov,
+            )
+        }
+        val tanHalf = tan(Math.toRadians(safeBaseFov * 0.5)) *
+            (rawD.toDouble() / COMPOSITE_MIN_CAMERA_DISTANCE.toDouble())
+        val fovDeg = (2.0 * Math.toDegrees(atan(tanHalf)))
+            .coerceIn(COMPOSITE_MIN_TELEPHOTO_FOV_DEG, safeBaseFov)
+        return CompositeCameraOptics(
+            cameraDistance = COMPOSITE_MIN_CAMERA_DISTANCE,
+            minAxisFovDeg = fovDeg,
+        )
+    }
+
+    /** Scales world-space `lockOffsetY` so its NDC shift `offset / (d * tan(fov/2))` stays invariant. */
+    fun scaleLockOffsetForOptics(
+        baseLockOffsetY: Float,
+        optics: CompositeCameraOptics,
+        baseDistance: Float,
+        baseFovDeg: Double,
+    ): Float {
+        if (!baseLockOffsetY.isFinite() || baseLockOffsetY == 0f) return 0f
+        val safeBaseDist = if (baseDistance.isFinite() && baseDistance > 0f) {
+            baseDistance
+        } else {
+            COMPOSITE_MIN_CAMERA_DISTANCE
+        }
+        val baseTan = tan(Math.toRadians(baseFovDeg * 0.5))
+        if (!baseTan.isFinite() || baseTan <= 1e-6) return baseLockOffsetY
+        val fovScale = tan(Math.toRadians(optics.minAxisFovDeg * 0.5)) / baseTan
+        return (baseLockOffsetY * (optics.cameraDistance / safeBaseDist) * fovScale).toFloat()
     }
 
     /** NDC position of the Earth center for a normalized `[-1, +1]` offset. */
@@ -171,8 +242,8 @@ object EarthCompositeGeometry {
     fun computeSkyOrbitLonDeg(parallax: CameraParallaxState, factor: Float = STAR_PARALLAX_FACTOR): Float =
         computeCameraOrbitLonDeg(parallax, factor)
 
-    internal fun sanitizeScale(scale: Float): Float =
-        if (scale.isFinite()) scale.coerceIn(MIN_SCALE, MAX_SCALE) else 1.0f
+    internal fun sanitizeScale(scale: Float, maxScale: Float = MAX_SCALE): Float =
+        if (scale.isFinite()) scale.coerceIn(MIN_SCALE, maxScale) else 1.0f
 
     internal fun sanitizeOffset(offset: Float): Float =
         if (offset.isFinite()) offset.coerceIn(-1f, 1f) else 0f
@@ -183,7 +254,9 @@ object EarthCompositeGeometry {
      * Exponentially damped Earth pose (scale + offset). First update snaps to the target; then
      * `alpha = 1 - exp(-dt / 0.12)`. Values within [SNAP_EPSILON] snap so predicates settle exactly.
      */
-    class SmoothedPoseState {
+    class SmoothedPoseState(
+        private val maxScale: Float = MAX_SCALE,
+    ) {
         var currentScale: Float = 1.0f
             private set
         var currentOffsetX: Float = 0.0f
@@ -194,7 +267,7 @@ object EarthCompositeGeometry {
             private set
 
         fun update(targetScale: Float, targetOffsetX: Float, targetOffsetY: Float, dtSec: Float) {
-            val s = sanitizeScale(targetScale)
+            val s = sanitizeScale(targetScale, maxScale)
             val x = sanitizeOffset(targetOffsetX)
             val y = sanitizeOffset(targetOffsetY)
             if (!initialized) {

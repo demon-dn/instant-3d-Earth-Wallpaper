@@ -107,7 +107,7 @@ jobs:
           chmod +x gradlew
           ./gradlew testDebugUnitTest lintDebug assembleDebug
 
-      - name: Audit Debug APK (36 shaders, 2 permissions, 0 .so, ZIP_STORED)
+      - name: Audit Debug APK (38 shaders, 2 permissions, 0 .so, ZIP_STORED)
         run: |
           python3 - <<'PY'
           import glob, re, sys, zipfile
@@ -141,8 +141,8 @@ jobs:
           errors += [f"not ZIP_STORED: {i.filename}" for i in stored if i.compress_type != 0]
           shaders = [n for n in z.namelist() if n.startswith("assets/shaders/") and n.endswith((".vert", ".frag"))]
           bad = [n for n in shaders if b"#version 300 es" not in z.read(n)]
-          if len(shaders) != 36 or bad:
-              errors.append(f"expected 36 '#version 300 es' shaders, got {len(shaders)}, bad={bad}")
+          if len(shaders) != 38 or bad:
+              errors.append(f"expected 38 '#version 300 es' shaders, got {len(shaders)}, bad={bad}")
           manifests = glob.glob("app/build/intermediates/merged_manifests/debug/**/AndroidManifest.xml", recursive=True)
           if not manifests:
               errors.append("merged debug AndroidManifest.xml not found")
@@ -157,7 +157,7 @@ jobs:
           if errors:
               print("\n".join(errors))
               sys.exit(1)
-          print("APK audit OK: 36 shaders, 8 ktx + 2 bin + 1 json + 2 glb + 1 tle ZIP_STORED, 0 .so, 2 permissions, cleartext=false")
+          print("APK audit OK: 38 shaders, 8 ktx + 2 bin + 1 json + 2 glb + 1 tle ZIP_STORED, 0 .so, 2 permissions, cleartext=false")
           PY
 
       - name: Upload Debug APK artifact

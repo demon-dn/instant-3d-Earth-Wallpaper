@@ -48,6 +48,20 @@ class ShaderProgram private constructor(
         }
     }
 
+    fun setVec4Array(name: String, count: Int, values: FloatArray, offset: Int = 0) {
+        if (count <= 0 || offset < 0 || offset + count * 4 > values.size) return
+        var loc = uniformLocation(name)
+        if (loc < 0) {
+            loc = uniformLocation("$name[0]")
+            if (loc >= 0) {
+                uniformLocations[name] = loc
+            }
+        }
+        if (loc >= 0) {
+            GLES30.glUniform4fv(loc, count, values, offset)
+        }
+    }
+
     fun setMat4(name: String, matrix: FloatArray, offset: Int = 0) {
         val loc = uniformLocation(name)
         if (loc >= 0) {

@@ -24,6 +24,11 @@ uniform sampler2D uSatCloudCurrTex;  // unit 5
 uniform float uCloudCrossfadeAlpha;
 uniform int uCloudShadowEnabled;
 uniform float uCloudDriftRad;
+uniform int uCloudDynamicsEnabled;
+uniform float uCloudFlowPhase;
+uniform int uLightningCount;
+uniform vec4 uLightningPosRadius[8];
+uniform vec4 uLightningIntensity[8];
 
 out vec4 fragColor;
 
@@ -117,7 +122,48 @@ float coverageDensity(float field, float coverage) {
     return smoothstep(threshold - 0.18, threshold + 0.26, field);
 }
 
+vec3 applyProceduralSwirl(vec3 p, float morphTime) {
+    if (uCloudDynamicsEnabled == 0) return p;
+    float polarMask = sqrt(max(1.0 - p.y * p.y, 0.0));
+    float wave = sin(p.x * 5.0 + morphTime * 1.4) * cos(p.z * 5.0 - morphTime * 1.1);
+    float ang = 0.14 * wave * polarMask;
+    float c = cos(ang);
+    float s = sin(ang);
+    return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+}
+
 // ---- End of shared cloud noise block ----
+
+// ---- Shared discrete lightning block: keep byte-identical across earth/clouds shaders ----
+
+float discreteLightningGlow(vec3 worldDir, int useCloudChannel) {
+    if (uLightningCount <= 0) return 0.0;
+    float glow = 0.0;
+    for (int i = 0; i < 8; ++i) {
+        if (i >= uLightningCount) break;
+        vec4 inten = uLightningIntensity[i];
+        float chan = (useCloudChannel != 0) ? inten.y : inten.z;
+        float amp = inten.x * chan;
+        if (amp <= 0.001) continue;
+        vec4 pr = uLightningPosRadius[i];
+        vec3 diff = worldDir - pr.xyz;
+        float d2 = dot(diff, diff);
+        float r = max(pr.w, 0.01);
+        float r2 = r * r;
+        if (d2 > r2 * 9.0) continue;
+        glow += amp * exp(-d2 / r2);
+    }
+    return min(glow, 1.35);
+}
+
+// ---- End of shared discrete lightning block ----
+
+float sampleSatRaw(vec2 uv) {
+    float curr = texture(uSatCloudCurrTex, uv).r;
+    if (uCloudCrossfadeAlpha >= 0.999) return curr;
+    float prev = texture(uSatCloudPrevTex, uv).r;
+    return mix(prev, curr, clamp(uCloudCrossfadeAlpha, 0.0, 1.0));
+}
 
 // ---- Shared satellite block: keep identical with clouds_satellite.frag ----
 
@@ -135,13 +181,42 @@ float satelliteDensity(float rawCloud, float coverage) {
     return smoothstep(0.08, 0.86, shaped);
 }
 
+vec3 uvToSphereDir(vec2 uv) {
+    float phi = PI * clamp(uv.y, 0.001, 0.999);
+    float lambda = (uv.x - 0.5) * 6.2831853;
+    float sinPhi = sin(phi);
+    return vec3(sinPhi * sin(lambda), cos(phi), sinPhi * cos(lambda));
+}
+
+vec2 planetaryWindField(vec2 uv) {
+    float lat = (0.5 - uv.y) * PI;
+    float lon = uv.x * 6.2831853;
+    float polarMask = sin(clamp(uv.y, 0.001, 0.999) * PI);
+    float zonal = -0.55 * cos(lat * 3.0) * polarMask;
+    float eddyU = 0.35 * sin(lon * 4.0 + lat * 3.0) * cos(lat * 2.0);
+    float eddyV = 0.28 * cos(lon * 4.0 - lat * 2.0) * polarMask;
+    return vec2(zonal + eddyU, eddyV) * 0.018;
+}
+
+float sampleSatelliteAdvectedRaw(vec2 baseUv) {
+    if (uCloudDynamicsEnabled == 0) return sampleSatRaw(baseUv);
+    vec2 flow = planetaryWindField(baseUv);
+    float p0 = fract(uCloudFlowPhase);
+    float p1 = fract(uCloudFlowPhase + 0.5);
+    float w = abs(2.0 * p0 - 1.0);
+    vec2 uv0 = vec2(baseUv.x - flow.x * (p0 - 0.5), clamp(baseUv.y - flow.y * (p0 - 0.5), 0.001, 0.999));
+    vec2 uv1 = vec2(baseUv.x - flow.x * (p1 - 0.5), clamp(baseUv.y - flow.y * (p1 - 0.5), 0.001, 0.999));
+    return mix(sampleSatRaw(uv0), sampleSatRaw(uv1), w);
+}
+
 // ---- End of shared satellite block ----
 
 // Domain-warp vector of the procedural clouds above `localDir` (shared by overhead + shadow samples).
 vec3 cloudWarpAt(vec3 localDir) {
     if (uCloudShaderMode != 1) return vec3(0.5);
     int warpOct = max(2, clamp(uCloudOctaves, 1, 6) - 2);
-    return cloudWarp(cloudDriftRotate(localDir, uCloudDriftRad), uCloudMorphTime, warpOct);
+    vec3 p = applyProceduralSwirl(cloudDriftRotate(localDir, uCloudDriftRad), uCloudMorphTime);
+    return cloudWarp(p, uCloudMorphTime, warpOct);
 }
 
 // Cloud density above a surface point. Mode 1 uses the same warp as clouds_procedural.frag and the
@@ -149,16 +224,12 @@ vec3 cloudWarpAt(vec3 localDir) {
 float sampleCloudDensityAt(vec3 localDir, vec2 uv, vec3 warpQ) {
     if (uCloudShaderMode == 1) {
         int fieldOct = clamp(uCloudOctaves, 1, 3);
-        vec3 p = cloudDriftRotate(localDir, uCloudDriftRad);
+        vec3 p = applyProceduralSwirl(cloudDriftRotate(localDir, uCloudDriftRad), uCloudMorphTime);
         return coverageDensity(cloudField(p, warpQ, fieldOct), uCloudCoverage);
     }
     if (uCloudShaderMode == 2) {
         vec2 cloudUv = satelliteCloudUv(uv, uCloudDriftRad);
-        float rawCloud = mix(
-            texture(uSatCloudPrevTex, cloudUv).r,
-            texture(uSatCloudCurrTex, cloudUv).r,
-            clamp(uCloudCrossfadeAlpha, 0.0, 1.0)
-        );
+        float rawCloud = sampleSatelliteAdvectedRaw(cloudUv);
         return satelliteDensity(rawCloud, uCloudCoverage);
     }
     return 0.0;
@@ -187,11 +258,15 @@ void main() {
     float sunIrradiance = dayTerm * mix(0.24, 1.0, clamp(NdotL, 0.0, 1.0));
 
     vec3 localDir = safeNormalize(vLocalPos);
-    vec3 warpQ = cloudWarpAt(localDir);
-    float overheadCloud = sampleCloudDensityAt(localDir, vUv, warpQ);
+    vec3 warpQ = (uCloudShaderMode == 1 && (geomNdotL < 0.08 || (uCloudShadowEnabled == 1 && geomNdotL > -0.18)))
+        ? cloudWarpAt(localDir)
+        : vec3(0.5);
+    float overheadCloud = (uCloudShaderMode != 0 && geomNdotL < 0.08)
+        ? sampleCloudDensityAt(localDir, vUv, warpQ)
+        : 0.0;
 
     float cloudShadow = 1.0;
-    if (uCloudShaderMode != 0 && uCloudShadowEnabled == 1) {
+    if (uCloudShaderMode != 0 && uCloudShadowEnabled == 1 && geomNdotL > -0.18) {
         float lowSunStretch = clamp(1.0 / max(geomNdotL + 0.25, 0.22), 1.0, 3.0);
         float shadowCloud;
         if (uCloudShaderMode == 1) {
@@ -202,7 +277,8 @@ void main() {
         } else {
             vec2 sunTangentShift = vec2(dot(L, T), -dot(L, B)) * (0.0028 * lowSunStretch);
             vec2 shadowUv = vec2(vUv.x + sunTangentShift.x, clamp(vUv.y + sunTangentShift.y, 0.001, 0.999));
-            shadowCloud = sampleCloudDensityAt(localDir, shadowUv, warpQ);
+            float rawShadow = sampleSatRaw(satelliteCloudUv(shadowUv, uCloudDriftRad));
+            shadowCloud = satelliteDensity(rawShadow, uCloudCoverage);
         }
         cloudShadow = 1.0 - 0.52 * shadowCloud;
     }
@@ -231,6 +307,13 @@ void main() {
     float limbVis = mix(0.06, 0.46, smoothstep(-0.22, 0.25, geomNdotL));
     vec3 surfaceHaze = limbPalette * (limbFresnel * limbVis);
 
-    vec3 color = dayColor + oceanSpecular + cityGlow + nightAmbient + surfaceHaze;
+    vec3 oceanLightning = vec3(0.0);
+    if (uCloudShaderMode != 0 && uLightningCount > 0 && geomNdotL < 0.06 && oceanMask > 0.05) {
+        float nightGate = 1.0 - smoothstep(-0.16, 0.06, geomNdotL);
+        float oceanFlash = discreteLightningGlow(N, 0) * nightGate;
+        oceanLightning = vec3(0.55, 0.78, 1.00) * (oceanFlash * oceanMask * 0.34);
+    }
+
+    vec3 color = dayColor + oceanSpecular + cityGlow + nightAmbient + surfaceHaze + oceanLightning;
     fragColor = vec4(color, 1.0);
 }
